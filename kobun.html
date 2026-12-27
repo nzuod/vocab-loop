@@ -1,199 +1,418 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>単語ループ（古文）</title>
-<style>:root{
-  --bg:#e9e5da;--surface:#faf7f0;--text:#1b1e28;--dim:#6d675a;--border:#d5cfbf;
-  --accent:#e4572e;--on-accent:#1b1e28;--radius:12px;
-  --card:#faf7f0;--card-text:#1b1e28;--card-dim:#71695a;--card-border:#ddd5c3;
+<style>/* 単語ループ オンライン版 — スペース版（単語ループ）と同じ見た目・画面構成・演出 */
+:root{
+  --bg:#e9e5da;--surface:#faf7f0;--card:#faf7f0;--text:#1b1e28;--card-text:#1b1e28;
+  --dim:#6d675a;--card-dim:#71695a;--border:#d5cfbf;--card-border:#ddd5c3;
+  --accent:#e4572e;--on-accent:#1b1e28;
   --known:#1f9d74;--still:#e4572e;--known-solid:#1f9d74;--still-solid:#e4572e;
+  --dim-solid:#6d675a;
   --gold:#a9821f;--gold-soft:#f0e3bc;--known-bg:#dff0e4;--still-bg:#fbe9d2;
   --surface-2:#efe7d3;
+  --serif:Georgia,"Times New Roman","Hiragino Mincho ProN","Yu Mincho",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP","Segoe UI",sans-serif;
 }
 html[data-theme="dark"]{
-  --bg:#14161f;--surface:#1e212c;--text:#f0eee8;--dim:#a3a9bd;--border:#323748;
+  --bg:#14161f;--surface:#1e212c;--card:#242837;--text:#f0eee8;--card-text:#f5f1e8;
+  --dim:#a3a9bd;--card-dim:#b0b6c8;--border:#323748;--card-border:#3d435c;
   --accent:#ff7a52;--on-accent:#1b120c;
-  --card:#242837;--card-text:#f5f1e8;--card-dim:#b0b6c8;--card-border:#3d435c;
   --known:#35c793;--still:#ff8563;--known-solid:#0e7c5f;--still-solid:#c7431d;
+  --dim-solid:#565d75;
   --gold:#e3b34e;--gold-soft:#2c3a2a;--known-bg:#17382a;--still-bg:#3d2c15;
   --surface-2:#262a3f;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);
-  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
   -webkit-tap-highlight-color:transparent}
-#app{max-width:640px;margin:0 auto;padding:12px 12px 92px}
-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-header h1{font-size:20px;margin:0}
-.ver{color:var(--dim);font-size:12px}
+button{font-family:inherit}
+#app{max-width:576px;margin:0 auto;padding:12px 16px 112px}
+
+/* ---------- ヘッダー（デッキピル＋テーマボタンだけ） ---------- */
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px;min-height:44px}
 .spacer{flex:1}
-.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);
-  background:var(--surface);color:var(--text);font-size:18px;cursor:pointer}
+.icon-btn{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);cursor:pointer;display:flex;
+  align-items:center;justify-content:center;padding:0}
+.icon-btn svg{width:20px;height:20px}
+.icon-btn:active{transform:scale(.95)}
+.icon-pop svg{animation:iconPop .3s ease}
+@keyframes iconPop{0%{transform:scale(.4) rotate(-40deg)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+/* デッキ切替ピル（滑る朱色ピル） */
+.deck-pills{position:relative;display:flex;flex:1;max-width:320px;gap:4px;padding:4px;
+  border:1px solid var(--border);background:var(--surface);border-radius:999px}
+.deck-pills:empty{display:none}
+.deck-pills .pill-thumb{position:absolute;top:4px;bottom:4px;left:4px;
+  width:calc((100% - 12px)/2);border-radius:999px;background:var(--accent);
+  transition:transform .32s cubic-bezier(.34,1.3,.64,1)}
+.deck-pills .pill{position:relative;z-index:1;flex:1;height:44px;border:none;background:none;
+  border-radius:999px;color:var(--dim);font-size:15px;font-weight:700;cursor:pointer;
+  transition:color .2s}
+.deck-pills .pill.active{color:var(--on-accent)}
+
+/* フッター（版・更新履歴は控えめに） */
+footer.app-foot{display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-top:28px;color:var(--dim);font-size:11px}
+footer.app-foot .ver{font-size:11px}
+footer.app-foot button{border:none;background:none;color:var(--dim);font-size:11px;
+  font-weight:700;cursor:pointer;padding:6px 4px;text-decoration:underline;
+  text-underline-offset:3px}
+
+/* ---------- 画面切替アニメーション ---------- */
+main.anim-tab{animation:tabIn .24s ease}
+main.anim-deck{animation:deckIn .3s ease}
+@keyframes tabIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes deckIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- 共通部品 ---------- */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:24px;
+  padding:16px;margin-bottom:12px}
 .small-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);
-  border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+  border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer}
 .small-btn:active{transform:scale(.97)}
-.deck-pills{display:flex;gap:6px;margin:4px 0 10px}
-.pill{border:1px solid var(--border);background:var(--surface);color:var(--dim);
-  border-radius:999px;padding:7px 16px;font-size:14px;cursor:pointer}
-.pill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:14px;margin-bottom:12px}
-.progress-line{font-size:13px;color:var(--dim);display:flex;justify-content:space-between;
-  gap:8px;flex-wrap:wrap;margin-bottom:6px}
-.bar{height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin-bottom:12px}
+.bar{height:8px;background:var(--border);border-radius:999px;overflow:hidden}
 .bar>i{display:block;height:100%;background:var(--known);border-radius:999px;
-  transition:width .4s ease}
+  transition:width .5s ease}
+.bar.gauge-grow>i{transform-origin:left;animation:gaugeGrow .7s ease}
+@keyframes gaugeGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.bar.thin{height:6px}
+.bar.accent>i{background:var(--accent)}
+.bar.still>i{background:var(--still)}
+h2.screen-title{font-size:18px;font-weight:800;margin:2px 0 4px}
+.screen-desc{color:var(--dim);font-size:12px;margin:0 0 14px;line-height:1.6}
+h2.section{font-size:16px;font-weight:800;margin:20px 0 8px}
+.primary{background:var(--accent);color:var(--on-accent);border:none;border-radius:999px;
+  padding:0 20px;width:100%;min-height:52px;font-size:16px;font-weight:800;cursor:pointer;
+  margin-top:16px}
+.primary:active{transform:scale(.98)}
+
+/* ---------- 解く画面 ---------- */
+.progress-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.progress-head .lines{flex:1;min-width:0}
+.progress-head .l1{font-size:12px;font-weight:700;color:var(--dim);line-height:1.5}
+.progress-head .l2{font-size:14px;font-weight:800;line-height:1.5}
+.progress-head .remain{font-size:12px;color:var(--dim);font-weight:700;padding-top:2px;
+  white-space:nowrap}
+.sound-btn{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);cursor:pointer;display:flex;
+  align-items:center;justify-content:center;padding:0}
+.sound-btn svg{width:18px;height:18px}
+.sound-btn:active{transform:scale(.95)}
+.drill-bar{margin-bottom:16px}
+
 .card-wrap{position:relative}
-.flash{background:var(--card);color:var(--card-text);border:1px solid var(--card-border);
-  border-radius:16px;padding:28px 18px;min-height:240px;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.08);
-  position:relative;overflow:hidden}
-.flash .word{font-size:40px;font-weight:700;line-height:1.25;word-break:break-word}
-.flash .word.long{font-size:30px}
-.flash .word.xlong{font-size:23px}
-.flash .hint{color:var(--card-dim);font-size:13px;margin-top:18px}
-.miss-badge{position:absolute;top:12px;left:12px;background:var(--still-bg);color:var(--still);
-  border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
-.speak-btn{position:absolute;top:10px;right:10px;border:1px solid var(--card-border);
+.combo-badge{position:absolute;top:0;left:0;transform:translate(-6px,-12px);z-index:5;
+  display:inline-flex;align-items:center;gap:4px;background:var(--still-solid);color:#fff;
+  border-radius:999px;padding:5px 12px;font-weight:800;font-size:14px;
+  box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.combo-badge svg{width:15px;height:15px}
+.combo-badge.combo-pop{animation:comboPop .22s ease}
+@keyframes comboPop{0%{transform:translate(-6px,-12px) scale(1.45)}
+  100%{transform:translate(-6px,-12px) scale(1)}}
+
+.card-scene{perspective:1200px;animation:cardIn .28s ease}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}
+  to{opacity:1;transform:none}}
+.card-scene.hop{animation:cardHop .32s ease}
+@keyframes cardHop{0%{transform:translateY(0)}40%{transform:translateY(-12px) scale(1.015)}
+  100%{transform:translateY(0)}}
+.card-scene.wobble{animation:cardWobble .3s ease}
+@keyframes cardWobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}
+  55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+.flash{position:relative;height:min(340px,44dvh);min-height:260px;
+  transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.7,.3,1)}
+.flash.flipped{transform:rotateY(180deg)}
+.flash .face{position:absolute;inset:0;background:var(--card);color:var(--card-text);
+  border:1px solid var(--card-border);border-radius:24px;padding:24px;
+  box-shadow:0 10px 30px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.08);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.flash .face.back-face{transform:rotateY(180deg);overflow-y:auto;text-align:left}
+.face.front{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center}
+.speak-btn{position:absolute;top:14px;right:14px;border:1px solid var(--card-border);
   background:transparent;color:var(--card-text);border-radius:999px;padding:6px 12px;
-  font-size:13px;cursor:pointer}
-.verdict-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;
-  padding:3px 12px;font-size:13px;font-weight:700;vertical-align:middle;margin-left:8px}
-.verdict-chip.known{background:var(--known-bg);color:var(--known)}
-.verdict-chip.still{background:var(--still-bg);color:var(--still)}
-.back{width:100%;text-align:left}
-.back .head{text-align:center;margin-bottom:10px}
-.back .word{font-size:30px}
-.pos-chip{display:inline-block;background:var(--surface-2);color:var(--dim);
-  border-radius:999px;padding:2px 10px;font-size:12px;margin-left:6px;vertical-align:middle}
-.meaning{font-size:19px;font-weight:700;text-align:center;margin:6px 0 12px;line-height:1.5}
-.field{margin-top:10px;font-size:14px;line-height:1.6}
-.field .tag{display:inline-block;background:var(--gold-soft);color:var(--gold);
-  border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700;margin-right:6px}
-.field .ja{color:var(--card-dim);font-size:13px}
-.judge-row{display:flex;gap:10px;margin-top:14px}
-.judge{flex:1;border:none;border-radius:14px;padding:16px 0;font-size:18px;font-weight:700;
-  color:#fff;cursor:pointer;transition:transform .1s}
+  font-size:13px;font-weight:700;cursor:pointer;z-index:2}
+.speak-btn:active{transform:scale(.95)}
+.flash .word{font-family:var(--serif);font-size:48px;font-weight:700;line-height:1.25;
+  word-break:break-word}
+.flash .word.long{font-size:36px}
+.flash .word.xlong{font-size:30px}
+.miss-chip{display:inline-block;margin-top:14px;background:var(--still-solid);color:#fff;
+  border-radius:999px;padding:3px 12px;font-size:12px;font-weight:800}
+.flash .hint{position:absolute;left:24px;right:24px;bottom:16px;color:var(--card-dim);
+  font-size:12px;line-height:1.6}
+
+.back .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.back .word{font-family:var(--serif);font-size:24px;font-weight:700;line-height:1.3;
+  word-break:break-word}
+.pos-chip{display:inline-block;background:var(--card-text);color:var(--card);
+  border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.verdict-chip{margin-left:auto;display:inline-flex;align-items:center;gap:5px;
+  border-radius:999px;padding:4px 12px;font-size:14px;font-weight:800;color:#fff;
+  white-space:nowrap}
+.verdict-chip.known{background:var(--known-solid)}
+.verdict-chip.still{background:var(--still-solid)}
+.verdict-chip .check{display:inline-flex;animation:checkPop .35s cubic-bezier(.34,1.6,.64,1)}
+.verdict-chip .check svg{width:14px;height:14px}
+@keyframes checkPop{0%{transform:scale(0)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
+.meaning{font-size:24px;font-weight:800;margin:14px 0 4px;line-height:1.5}
+.field{border-top:1px solid var(--card-border);margin-top:14px;padding-top:12px;
+  font-size:15px;line-height:1.7}
+.field .tag{display:inline-block;background:var(--card-text);color:var(--card);
+  border-radius:6px;padding:1px 8px;font-size:11px;font-weight:800;margin-right:8px;
+  vertical-align:2px}
+.field .ex{font-family:var(--serif)}
+.field .ja{color:var(--card-dim);font-size:13px;margin-top:2px}
+
+.judge-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.judge{border:none;border-radius:16px;min-height:60px;font-size:18px;font-weight:800;
+  color:#fff;cursor:pointer;animation:judgeIn .3s ease backwards}
+.judge.known{animation-delay:60ms}
+@keyframes judgeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .judge:active{transform:scale(.97)}
 .judge.still{background:var(--still-solid)}
 .judge.known{background:var(--known-solid)}
-.judge.change{background:var(--surface);color:var(--text);border:1px solid var(--border);
-  font-size:15px}
-.judge.next{background:var(--accent);color:#fff;font-size:16px}
-.combo-badge{position:absolute;top:12px;right:12px;background:var(--gold-soft);color:var(--gold);
-  border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px;z-index:2}
-.float-pt{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-weight:800;
-  color:var(--known);font-size:22px;pointer-events:none;z-index:3;
-  animation:floatUp 1s ease forwards}
-.float-pt.big{font-size:32px}
-@keyframes floatUp{0%{opacity:0;transform:translate(-50%,10px)}
-  20%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px)}}
-@keyframes bounceCard{0%{transform:scale(1)}35%{transform:scale(1.03)}100%{transform:scale(1)}}
-@keyframes shakeCard{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}
-  75%{transform:translateX(6px)}}
-.flash.pop{animation:bounceCard .35s ease}
-.flash.shake{animation:shakeCard .35s ease}
-.done{text-align:center;padding:36px 16px}
-.done .big{font-size:30px;font-weight:800;margin-bottom:8px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);
-  border-top:1px solid var(--border);display:flex;z-index:10}
-nav.tabs button{flex:1;border:none;background:none;color:var(--dim);padding:10px 0 12px;
-  font-size:13px;cursor:pointer;position:relative}
-nav.tabs button.active{color:var(--accent);font-weight:700}
-nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 22px);width:9px;height:9px;
-  border-radius:50%;background:var(--accent)}
-.search{width:100%;padding:11px 14px;border-radius:999px;border:1px solid var(--border);
-  background:var(--surface);color:var(--text);font-size:15px;margin-bottom:10px}
-.row{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--border);
-  font-size:14px}
-.row .w{font-weight:700;min-width:0}
-.row .m{color:var(--dim);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap}
-.row .st{font-size:11px;border-radius:999px;padding:2px 8px;white-space:nowrap}
-.st.verified{background:var(--known-bg);color:var(--known)}
-.st.pending{background:var(--gold-soft);color:var(--gold)}
-.row button{border:1px solid var(--border);background:var(--surface);color:var(--text);
-  border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
-.row button.danger{color:var(--still)}
-.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
-.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:12px;text-align:center}
-.stat b{font-size:20px;display:block}
-.stat span{color:var(--dim);font-size:12px}
-h2{font-size:16px;margin:18px 0 8px}
-.posbar{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}
-.posbar .name{width:110px;text-align:right;color:var(--dim)}
-.posbar .track{flex:1;height:10px;background:var(--surface-2);border-radius:999px;overflow:hidden}
-.posbar .track>i{display:block;height:100%;background:var(--still)}
-.ach{display:flex;gap:8px;padding:7px 4px;border-bottom:1px solid var(--border);font-size:14px;
-  opacity:.45}
-.ach.on{opacity:1}
-.ach .d{color:var(--dim);font-size:12px;margin-left:auto;white-space:nowrap}
-.bonus-banner{background:var(--gold-soft);border:1px solid var(--gold);border-radius:var(--radius);
-  padding:14px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
-.bonus-banner button{margin-left:auto;background:var(--gold);color:#fff;border:none;
-  border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer}
-.companion{text-align:center}
-.companion .emoji{font-size:76px;line-height:1.2;display:inline-block;cursor:pointer;
-  animation:sway 3s ease-in-out infinite}
-@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
-.companion .emoji.jump{animation:jump .5s ease}
-@keyframes jump{0%{transform:translateY(0)}40%{transform:translateY(-22px)}100%{transform:translateY(0)}}
-.stage-chip{display:inline-block;background:var(--known-bg);color:var(--known);
-  border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px}
-.route{display:flex;justify-content:space-between;margin:14px 2px 4px;position:relative}
-.route:before{content:"";position:absolute;left:0;right:0;top:6px;height:3px;
-  background:var(--surface-2);border-radius:999px}
-.route .dot{width:13px;height:13px;border-radius:50%;background:var(--surface-2);
-  border:2px solid var(--border);position:relative;z-index:1}
+.judge-stack{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.judge.change{background:var(--surface);border:2px solid;font-size:16px;min-height:52px;
+  animation:none}
+.judge.change.to-known{border-color:var(--known);color:var(--known)}
+.judge.change.to-still{border-color:var(--still);color:var(--still)}
+.judge.next{background:var(--accent);color:var(--on-accent);min-height:60px;animation:none}
+
+.float-pt{position:absolute;left:50%;top:18px;transform:translateX(-50%);font-weight:800;
+  color:var(--known);font-size:24px;pointer-events:none;z-index:6;white-space:nowrap;
+  text-shadow:0 1px 0 var(--bg);animation:floatUp 1.1s ease forwards}
+.float-pt.big{font-size:36px}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,0)}
+  15%{opacity:1}100%{opacity:0;transform:translate(-50%,-72px)}}
+.sparkle{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none;
+  z-index:6;animation:sparkFly .55s ease-out forwards}
+@keyframes sparkFly{0%{opacity:1;transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
+
+.done{text-align:center;padding:44px 16px}
+.done .big{font-family:var(--serif);font-size:36px;font-weight:700;margin-bottom:10px}
+.done p{color:var(--dim);font-size:14px;line-height:1.7;margin:0 0 18px}
+.done .data-row{justify-content:center}
+
+/* ---------- 育成画面 ---------- */
+.bonus-card{display:flex;align-items:center;gap:12px;border:2px dashed var(--accent);
+  background:var(--surface);border-radius:24px;padding:14px 16px;margin-bottom:12px}
+.bonus-card .gift{width:44px;height:44px;flex:none;border-radius:50%;
+  background:var(--accent);color:var(--on-accent);display:flex;align-items:center;
+  justify-content:center;animation:wiggle 2.6s ease-in-out infinite}
+.bonus-card .gift svg{width:22px;height:22px}
+@keyframes wiggle{0%,100%{transform:rotate(0)}4%{transform:rotate(-9deg)}
+  8%{transform:rotate(9deg)}12%{transform:rotate(-6deg)}16%{transform:rotate(0)}}
+.bonus-card .txt{flex:1;min-width:0;font-size:14px;line-height:1.5}
+.bonus-card .txt b{font-size:16px}
+.bonus-card .claim{flex:none;background:var(--accent);color:var(--on-accent);border:none;
+  border-radius:999px;padding:10px 18px;font-size:14px;font-weight:800;cursor:pointer}
+.bonus-card .claim:active{transform:scale(.95)}
+
+.companion-panel{text-align:center}
+.companion-svg{width:92px;height:92px;cursor:pointer;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.companion-svg.hop{animation:compHop .45s ease}
+@keyframes compHop{0%{transform:translateY(0)}40%{transform:translateY(-16px)}100%{transform:translateY(0)}}
+.companion-svg.grow-up{animation:squash .55s ease}
+@keyframes squash{0%{transform:scale(1,1)}25%{transform:scale(1.18,.78)}
+  55%{transform:scale(.88,1.22)}78%{transform:scale(1.06,.94)}100%{transform:scale(1,1)}}
+.companion-name{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
+.companion-name .name{font-size:16px;font-weight:800}
+.stage-chip{display:inline-block;background:var(--accent);color:var(--on-accent);
+  border-radius:999px;padding:3px 12px;font-weight:800;font-size:12px}
+.pencil-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface);color:var(--dim);cursor:pointer;display:inline-flex;
+  align-items:center;justify-content:center;padding:0}
+.pencil-btn svg{width:15px;height:15px}
+.pencil-btn:active{transform:scale(.95)}
+.companion-blurb{color:var(--dim);font-size:12px;line-height:1.6;margin:8px 0 0}
+.companion-learned{font-size:13px;font-weight:700;margin:12px 0 8px}
+.companion-next{color:var(--dim);font-size:12px;margin:6px 0 0;text-align:left}
+
+.route-box{border-top:1px solid var(--border);margin-top:16px;padding-top:14px;
+  text-align:left}
+.route-head{font-size:13px;font-weight:700;line-height:1.6;margin-bottom:10px}
+.route{position:relative;height:14px;margin:0 7px}
+.route .track{position:absolute;left:0;right:0;top:3px;height:8px;border-radius:999px;
+  background:var(--border);overflow:hidden}
+.route .track>i{display:block;height:100%;background:var(--known);border-radius:999px;
+  transition:width .5s ease}
+.route .dot{position:absolute;top:0;width:14px;height:14px;border-radius:50%;
+  background:var(--surface);border:2px solid var(--dim);transform:translateX(-50%);
+  animation:dotPop .4s cubic-bezier(.34,1.6,.64,1) backwards}
 .route .dot.done{background:var(--known);border-color:var(--known)}
-.route .dot.now{background:var(--accent);border-color:var(--accent);transform:scale(1.35)}
-form.add label{display:block;font-size:13px;color:var(--dim);margin:12px 0 4px}
-form.add input,form.add textarea{width:100%;padding:10px 12px;border-radius:10px;
-  border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:15px}
-form.add textarea{min-height:64px;resize:vertical}
-.primary{background:var(--accent);color:#fff;border:none;border-radius:12px;
-  padding:13px 0;width:100%;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px}
-.data-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.danger-zone{margin-top:22px;border-top:1px dashed var(--border);padding-top:14px}
-#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:30;
-  display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
-.toast{background:var(--text);color:var(--bg);border-radius:999px;padding:9px 18px;
-  font-size:14px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.25);
-  animation:toastIn .25s ease;text-align:center}
-@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
-#confetti{position:fixed;inset:0;pointer-events:none;z-index:29;overflow:hidden}
-#confetti i{position:absolute;top:-12px;width:8px;height:13px;border-radius:2px;
-  animation:fall linear forwards}
-@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.7}}
-.sheet-back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--surface);
-  color:var(--text);border-radius:18px 18px 0 0;padding:18px;max-height:72vh;overflow:auto;
-  display:none}
+.route .dot.next{border-color:var(--accent);background:var(--surface)}
+@keyframes dotPop{from{transform:translateX(-50%) scale(0)}to{transform:translateX(-50%) scale(1)}}
+.route-ends{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);
+  font-weight:700;margin-top:6px}
+
+.daily-row{border-top:1px solid var(--border);margin-top:16px;padding-top:14px;
+  text-align:left}
+.daily-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.daily-head .target{color:var(--accent);display:inline-flex}
+.daily-head .target svg{width:18px;height:18px}
+.daily-head .label{font-size:14px;font-weight:800;flex:1}
+.daily-head .count{font-size:13px;font-weight:700;color:var(--dim)}
+.step-btn{width:32px;height:32px;flex:none;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);font-size:16px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;padding:0}
+.step-btn:active{transform:scale(.92)}
+
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat-grid.two{grid-template-columns:repeat(2,1fr)}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:12px;text-align:center}
+.stat .label{display:flex;align-items:center;justify-content:center;gap:4px;
+  color:var(--dim);font-size:12px;font-weight:800;margin-bottom:4px}
+.stat .label svg{width:14px;height:14px}
+.stat .value{font-size:20px;font-weight:800;line-height:1.3;word-break:break-word}
+
+/* ---------- リスト画面 ---------- */
+.search-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.search{flex:1;min-width:0;padding:12px 18px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);
+  font-size:15px;font-family:inherit}
+.add-pill{flex:none;background:var(--accent);color:var(--on-accent);border:none;
+  border-radius:999px;padding:12px 18px;font-size:14px;font-weight:800;cursor:pointer}
+.add-pill:active{transform:scale(.95)}
+.list-count{font-size:12px;font-weight:700;color:var(--dim);margin:8px 2px 2px}
+.rows{border-top:1px solid var(--border)}
+.row{display:flex;align-items:center;gap:10px;padding:12px 2px;
+  border-bottom:1px solid var(--border)}
+.row .main-col{flex:1;min-width:0}
+.row .w-line{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.row .w{font-family:var(--serif);font-size:18px;font-weight:700;word-break:break-word}
+.row .pos{color:var(--dim);font-size:12px}
+.row .m{color:var(--dim);font-size:14px;line-height:1.55;margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:3px;font-size:12px;font-weight:800}
+.row .meta .miss{color:var(--still)}
+.row .meta .st-verified{color:var(--known)}
+.row .meta .st-pending{color:var(--accent)}
+.row .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.status-pill{border:none;border-radius:999px;padding:6px 14px;font-size:12px;
+  font-weight:800;color:#fff;cursor:pointer;white-space:nowrap}
+.status-pill.known{background:var(--known-solid)}
+.status-pill.learning{background:var(--dim-solid)}
+.status-pill:active{transform:scale(.95)}
+.row .mini-row{display:flex;gap:6px}
+.row .mini{border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;
+  white-space:nowrap}
+.row .mini.danger{color:var(--still)}
+.row .mini:active{transform:scale(.95)}
+
+.data-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.data-row .small-btn{flex:1;min-height:44px}
+.danger-zone{margin-top:22px;border-top:1px dashed var(--border);padding-top:16px;
+  text-align:center}
+.danger-zone .small-btn{color:var(--still);border-color:var(--still)}
+
+/* ---------- 成績画面 ---------- */
+.posbar{display:flex;align-items:center;gap:10px;font-size:13px;margin:8px 0}
+.posbar .name{width:110px;flex:none;text-align:right;color:var(--dim);font-weight:700}
+.posbar .bar{flex:1}
+.posbar .n{font-weight:800;min-width:24px}
+.companion-card{display:flex;align-items:center;gap:14px}
+.companion-card .companion-svg{width:64px;height:64px;flex:none;cursor:default}
+.companion-card .info{flex:1;min-width:0;font-size:13px;line-height:1.7}
+.companion-card .info b{font-size:15px}
+.bonus-note{color:var(--gold);font-size:13px;font-weight:700}
+.ach-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ach{border:1px solid var(--border);background:var(--surface);border-radius:16px;
+  padding:12px;opacity:.55}
+.ach.on{border-color:var(--accent);opacity:1}
+.ach .ach-head{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800}
+.ach .ach-head svg{width:16px;height:16px;flex:none}
+.ach.on .ach-head svg{color:var(--gold)}
+.ach .ach-desc{color:var(--dim);font-size:12px;line-height:1.55;margin-top:4px}
+.ach .ach-date{color:var(--known);font-size:12px;font-weight:800;margin-top:6px}
+
+/* ---------- 追加/編集画面 ---------- */
+form.add label{display:block;font-size:14px;font-weight:800;margin:16px 0 6px}
+form.add input,form.add textarea{width:100%;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);
+  font-size:15px;font-family:inherit}
+form.add input.serif,form.add textarea.serif{font-family:var(--serif)}
+form.add textarea{min-height:68px;resize:vertical;line-height:1.6}
+form.add .cancel{width:100%;min-height:48px;margin-top:10px}
+
+/* ---------- 下部タブ ---------- */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);
+  border-top:1px solid var(--border);display:flex;z-index:20;
+  padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;border:none;background:none;color:var(--dim);min-height:48px;
+  padding:8px 0 10px;font-size:13px;font-weight:800;cursor:pointer;position:relative;
+  transition:transform .1s}
+nav.tabs button .tab-label{display:inline-block;transition:transform .18s ease}
+nav.tabs button.active{color:var(--accent)}
+nav.tabs button.active .tab-label{transform:scale(1.1)}
+nav.tabs button.active::after{content:"";position:absolute;left:50%;bottom:5px;
+  transform:translateX(-50%);width:28px;height:4px;border-radius:999px;
+  background:var(--accent)}
+nav.tabs button:active{transform:scale(.95)}
+nav.tabs .badge{position:absolute;top:6px;right:calc(50% - 24px);width:10px;height:10px;
+  border-radius:50%;background:var(--accent);animation:badgePulse 1.6s ease-in-out infinite}
+@keyframes badgePulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.65}}
+
+/* ---------- トースト ---------- */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:60;
+  display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;
+  width:max-content;max-width:92vw}
+.toast{display:flex;align-items:center;gap:10px;background:var(--surface);color:var(--text);
+  border:1px solid var(--border);border-radius:16px;padding:10px 16px 10px 10px;
+  box-shadow:0 12px 32px rgba(0,0,0,.22);animation:toastIn .3s ease;max-width:92vw}
+.toast .t-icon{width:40px;height:40px;flex:none;border-radius:50%;
+  background:var(--accent);color:var(--on-accent);display:flex;align-items:center;
+  justify-content:center}
+.toast .t-icon svg{width:20px;height:20px}
+.toast .t-title{font-size:14px;font-weight:800;line-height:1.4}
+.toast .t-body{font-size:12px;color:var(--dim);line-height:1.5}
+@keyframes toastIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+
+/* ---------- 紙吹雪 ---------- */
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:55;overflow:hidden}
+#confetti i{position:absolute;top:-14px;animation:confettiFall linear forwards}
+@keyframes confettiFall{to{transform:translateY(108vh) rotate(720deg);opacity:.75}}
+
+/* ---------- 更新履歴シート ---------- */
+.sheet-back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:var(--surface);
+  color:var(--text);border-radius:24px 24px 0 0;padding:20px 18px
+  calc(18px + env(safe-area-inset-bottom));max-height:72vh;overflow:auto;display:none;
+  max-width:640px;margin:0 auto}
 .sheet.open,.sheet-back.open{display:block}
-.sheet h2{margin-top:0}
-.sheet .entry{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);
-  font-size:14px}
-.sheet .entry .v{font-weight:700;white-space:nowrap}
-.sheet .entry .dt{color:var(--dim);white-space:nowrap;font-size:12px;padding-top:2px}
+.sheet h2{margin:0 0 10px;font-size:18px;font-weight:800}
+.sheet .entry{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);
+  font-size:14px;line-height:1.6}
+.sheet .entry .v{font-weight:800;white-space:nowrap}
+.sheet .entry .dt{color:var(--dim);white-space:nowrap;font-size:12px;padding-top:3px}
+
 @media (prefers-reduced-motion:reduce){
-  *{animation:none!important;transition:none!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  #confetti,.sparkle{display:none!important}
 }
 </style></head><body>
 <div id="app">
-<header><h1>単語ループ（古文）</h1><span class="ver" id="ver"></span>
-<button class="small-btn" id="histBtn">更新履歴</button>
-<span class="spacer"></span>
-<button class="icon-btn" id="themeBtn" aria-label="テーマ切替">🌙</button></header>
+<header>
 <div class="deck-pills" id="deckPills"></div>
+<span class="spacer"></span>
+<button class="icon-btn" id="themeBtn" aria-label="テーマ切替"></button></header>
 <main id="main"></main>
+<footer class="app-foot"><span class="ver" id="ver"></span>
+<button id="histBtn">更新履歴</button></footer>
 </div>
 <nav class="tabs">
-<button data-tab="drill" class="active">解く</button>
-<button data-tab="grow">育成<span class="badge" id="growBadge" style="display:none"></span></button>
-<button data-tab="list">単語リスト</button>
-<button data-tab="stats">成績</button>
-<button data-tab="add">追加</button>
+<button data-tab="drill" class="active"><span class="tab-label">解く</span></button>
+<button data-tab="grow"><span class="tab-label">育成</span><span class="badge" id="growBadge" style="display:none"></span></button>
+<button data-tab="list"><span class="tab-label">単語リスト</span></button>
+<button data-tab="stats"><span class="tab-label">成績</span></button>
+<button data-tab="add"><span class="tab-label">追加</span></button>
 </nav>
 <div id="toasts"></div><div id="confetti"></div>
 <div class="sheet-back" id="sheetBack"></div>
@@ -202,8 +421,8 @@ form.add textarea{min-height:64px;resize:vertical}
 const PAGE = {"id": "kobun", "decks": ["kobun"]};
 const DECKS = {"kobun":[{"id":1473,"deck":"kobun","deckNo":1,"word":"おどろく","meaning":"①はっと気づく ②目を覚ます ③驚く","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1474,"deck":"kobun","deckNo":2,"word":"ののしる","meaning":"①大声で騒ぐ ②世に知れわたる・評判になる ③威勢がよい","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1475,"deck":"kobun","deckNo":3,"word":"ねんず","meaning":"①祈る ②我慢する・耐える","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1476,"deck":"kobun","deckNo":4,"word":"おぼゆ","meaning":"①思われる ②思い出される ③似る","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1477,"deck":"kobun","deckNo":5,"word":"しのぶ","meaning":"①我慢する・耐える ②恋い慕う ③人目を避ける・隠れる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1478,"deck":"kobun","deckNo":6,"word":"ながむ","meaning":"ぼんやり眺める・物思いにふける","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1479,"deck":"kobun","deckNo":7,"word":"みゆ","meaning":"①見える ②結婚する・妻になる ③現れる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1480,"deck":"kobun","deckNo":8,"word":"あふ","meaning":"①会う ②結婚する・男女が契る","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1481,"deck":"kobun","deckNo":9,"word":"ゐる","meaning":"座る・じっとしている","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1482,"deck":"kobun","deckNo":10,"word":"ありく","meaning":"歩き回る・出歩く","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1483,"deck":"kobun","deckNo":11,"word":"あく","meaning":"①飽きる ②満足する・満ち足りる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1484,"deck":"kobun","deckNo":12,"word":"うつくし","meaning":"①かわいらしい ②美しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1485,"deck":"kobun","deckNo":13,"word":"かなし","meaning":"①いとしい・かわいい ②悲しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1486,"deck":"kobun","deckNo":14,"word":"いみじ","meaning":"①程度が甚だしい・たいそう ②すばらしい ③ひどい・恐ろしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1487,"deck":"kobun","deckNo":15,"word":"をかし","meaning":"①趣がある・風情がある ②おかしい・滑稽だ ③かわいらしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1488,"deck":"kobun","deckNo":16,"word":"よし","meaning":"①良い・すばらしい ②身分が高い","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1489,"deck":"kobun","deckNo":17,"word":"あやし","meaning":"①不思議だ ②身分が低い・みすぼらしい ③怪しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1490,"deck":"kobun","deckNo":18,"word":"おとなし","meaning":"①大人びている・落ち着いている ②穏やかだ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1491,"deck":"kobun","deckNo":19,"word":"ゆかし","meaning":"見たい・聞きたい・知りたい、慕わしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1492,"deck":"kobun","deckNo":20,"word":"おぼつかなし","meaning":"①気がかりだ・心配だ ②はっきりしない・ぼんやりしている","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1493,"deck":"kobun","deckNo":21,"word":"ありがたし","meaning":"①めったにない・珍しい ②難しい・ありそうもない ③ありがたい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1494,"deck":"kobun","deckNo":22,"word":"めでたし","meaning":"①すばらしい・立派だ ②めでたい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1495,"deck":"kobun","deckNo":23,"word":"くちをし","meaning":"残念だ・悔しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1496,"deck":"kobun","deckNo":24,"word":"うし","meaning":"つらい・いやだ・憂鬱だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1497,"deck":"kobun","deckNo":25,"word":"わびし","meaning":"①つらい・心細い ②みすぼらしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1498,"deck":"kobun","deckNo":26,"word":"あはれなり","meaning":"①しみじみと趣深い・感動的だ ②かわいそうだ ③愛しい","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1499,"deck":"kobun","deckNo":27,"word":"おろかなり","meaning":"①並一通りだ・いい加減だ ②愚かだ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1500,"deck":"kobun","deckNo":28,"word":"ねんごろなり","meaning":"①熱心だ・丁寧だ ②親密だ・心がこもっている","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1501,"deck":"kobun","deckNo":29,"word":"つれづれなり","meaning":"退屈だ・することがなく所在ない","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1502,"deck":"kobun","deckNo":30,"word":"いたづらなり","meaning":"①無駄だ・役に立たない ②むなしい ③暇だ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1503,"deck":"kobun","deckNo":31,"word":"としごろ","meaning":"①長年・ここ数年 ②年頃・年配","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1504,"deck":"kobun","deckNo":32,"word":"かたち","meaning":"①姿・容貌 ②形・様子","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1505,"deck":"kobun","deckNo":33,"word":"かげ","meaning":"①光 ②姿・面影 ③影","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1506,"deck":"kobun","deckNo":34,"word":"ほい","meaning":"本意・本望・望み","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1507,"deck":"kobun","deckNo":35,"word":"ものがたり","meaning":"①話・物語 ②世間話・雑談","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1508,"deck":"kobun","deckNo":36,"word":"ふみ","meaning":"①手紙 ②書物・文章","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1509,"deck":"kobun","deckNo":37,"word":"ほど","meaning":"①程度・身分 ②頃・時間 ③距離・広さ","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1510,"deck":"kobun","deckNo":38,"word":"なさけ","meaning":"①思いやり・情趣を解する心 ②愛情","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1511,"deck":"kobun","deckNo":39,"word":"ちぎり","meaning":"①約束 ②前世からの因縁・宿縁 ③男女の契り","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1512,"deck":"kobun","deckNo":40,"word":"けしき","meaning":"①様子・態度 ②機嫌・顔色 ③景色","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1513,"deck":"kobun","deckNo":41,"word":"いと","meaning":"たいそう・非常に（打消を伴うと、たいして～ない）","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1514,"deck":"kobun","deckNo":42,"word":"あまた","meaning":"多く・たくさん","pos":"副詞・名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1515,"deck":"kobun","deckNo":43,"word":"げに","meaning":"本当に・なるほど","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1516,"deck":"kobun","deckNo":44,"word":"なほ","meaning":"①やはり・依然として ②さらに・いっそう","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1517,"deck":"kobun","deckNo":45,"word":"やがて","meaning":"①そのまま・すぐに ②そのまま引き続いて","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1518,"deck":"kobun","deckNo":46,"word":"やうやう","meaning":"だんだん・次第に","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1519,"deck":"kobun","deckNo":47,"word":"え～打消","meaning":"①～できない ②どうして～か（疑問・反語）","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1520,"deck":"kobun","deckNo":48,"word":"な～そ","meaning":"～するな（禁止）","pos":"副詞・終助詞","example":"","exampleJa":"","origin":"","links":""},{"id":1521,"deck":"kobun","deckNo":49,"word":"さらに～打消","meaning":"決して～ない・全く～ない","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1522,"deck":"kobun","deckNo":50,"word":"いかで・いかでか","meaning":"①どうして・どのように ②なんとかして（願望）","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1523,"deck":"kobun","deckNo":51,"word":"にほふ","meaning":"①美しく映える・色鮮やかだ ②香る","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1524,"deck":"kobun","deckNo":52,"word":"うつろふ","meaning":"①色あせる ②移り変わる・衰える","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1525,"deck":"kobun","deckNo":53,"word":"いぬ","meaning":"去る・行ってしまう・過ぎ去る","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1526,"deck":"kobun","deckNo":54,"word":"あそぶ","meaning":"①管弦の遊びをする・音楽を奏でる ②遊ぶ","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1527,"deck":"kobun","deckNo":55,"word":"めづ","meaning":"①感嘆する・ほめる ②愛する・かわいがる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1528,"deck":"kobun","deckNo":56,"word":"ならふ","meaning":"①慣れ親しむ ②習う","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1529,"deck":"kobun","deckNo":57,"word":"かしづく","meaning":"大切に育てる・大事に世話する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1530,"deck":"kobun","deckNo":58,"word":"たのむ","meaning":"①頼りにする・期待する ②期待させる・あてにさせる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1531,"deck":"kobun","deckNo":59,"word":"まもる","meaning":"①見つめる・じっと見る ②守る","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1532,"deck":"kobun","deckNo":60,"word":"きこゆ","meaning":"①聞こえる・噂される ②申し上げる（謙譲） ③分かる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1533,"deck":"kobun","deckNo":61,"word":"おこす","meaning":"①よこす・送ってくる ②起こす・目覚めさせる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1534,"deck":"kobun","deckNo":62,"word":"まうく","meaning":"①設ける・用意する ②得る・もうける","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1535,"deck":"kobun","deckNo":63,"word":"いらふ","meaning":"答える・返事をする","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1536,"deck":"kobun","deckNo":64,"word":"わたる","meaning":"①渡る・行く・来る ②～し続ける（補助動詞） ③一面に～する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1537,"deck":"kobun","deckNo":65,"word":"ぐす","meaning":"①連れ立つ・伴う ②連れて行く","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1538,"deck":"kobun","deckNo":66,"word":"とぶらふ","meaning":"①訪問する・見舞う ②弔う・供養する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1539,"deck":"kobun","deckNo":67,"word":"ものす","meaning":"①いる・行く・来るなどの代用 ②～する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1540,"deck":"kobun","deckNo":68,"word":"わななく","meaning":"震える・おののく","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1541,"deck":"kobun","deckNo":69,"word":"わづらふ","meaning":"①病気になる・苦しむ ②悩む・困る","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1542,"deck":"kobun","deckNo":70,"word":"まどふ","meaning":"①迷う・惑う ②慌てる・うろたえる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1543,"deck":"kobun","deckNo":71,"word":"かづく","meaning":"①いただく・授かる ②かぶる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1544,"deck":"kobun","deckNo":72,"word":"うす","meaning":"①失う・なくす ②消える・死ぬ","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1545,"deck":"kobun","deckNo":73,"word":"おこなふ","meaning":"①仏道修行をする・勤行する ②行う","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1546,"deck":"kobun","deckNo":74,"word":"おもしろし","meaning":"①趣がある・風情がある ②興味深い","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1547,"deck":"kobun","deckNo":75,"word":"あらまほし","meaning":"理想的だ・望ましい・あってほしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1548,"deck":"kobun","deckNo":76,"word":"やむごとなし","meaning":"①高貴だ・身分が高い ②格別だ・並々でない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1549,"deck":"kobun","deckNo":77,"word":"ゆゆし","meaning":"①恐れ多い・忌まわしい ②すばらしい・立派だ ③ひどい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1550,"deck":"kobun","deckNo":78,"word":"かしこし","meaning":"①恐れ多い・もったいない ②賢い ③すばらしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1551,"deck":"kobun","deckNo":79,"word":"うるはし","meaning":"①端正だ・きちんとしている ②美しい・立派だ ③親しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1552,"deck":"kobun","deckNo":80,"word":"はかなし","meaning":"①儚い・むなしい ②頼りない・取るに足りない ③ちょっとした","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1553,"deck":"kobun","deckNo":81,"word":"はかばかし","meaning":"①しっかりしている・頼もしい ②はっきりしている","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1554,"deck":"kobun","deckNo":82,"word":"やさし","meaning":"①恥ずかしい・気が引ける ②優美だ・上品だ ③優しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1555,"deck":"kobun","deckNo":83,"word":"いはけなし","meaning":"幼い・子供っぽい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1556,"deck":"kobun","deckNo":84,"word":"かたはらいたし","meaning":"①傍で見ていて気の毒だ・いたたまれない ②恥ずかしい・決まりが悪い","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1557,"deck":"kobun","deckNo":85,"word":"こころもとなし","meaning":"①待ち遠しい・じれったい ②不安だ・心配だ ③ぼんやりしてはっきりしない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1558,"deck":"kobun","deckNo":86,"word":"いとほし","meaning":"かわいそうだ・気の毒だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1559,"deck":"kobun","deckNo":87,"word":"あさまし","meaning":"①驚きあきれる・意外だ ②情けない・嘆かわしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1560,"deck":"kobun","deckNo":88,"word":"いたし","meaning":"①程度が甚だしい ②すばらしい ③ひどい・痛い","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1561,"deck":"kobun","deckNo":89,"word":"つれなし","meaning":"①平然としている・無関心だ ②冷淡だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1562,"deck":"kobun","deckNo":90,"word":"あいなし","meaning":"①つまらない・面白くない ②わけが分からない・気に入らない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1563,"deck":"kobun","deckNo":91,"word":"あぢきなし","meaning":"つまらない・むなしい・どうしようもない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1564,"deck":"kobun","deckNo":92,"word":"さがなし","meaning":"①意地が悪い・性質が悪い ②いたずらだ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1565,"deck":"kobun","deckNo":93,"word":"すさまじ","meaning":"①興ざめだ・面白くない ②荒涼としている・殺風景だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1566,"deck":"kobun","deckNo":94,"word":"いふかひなし","meaning":"①言う甲斐がない・つまらない ②身分が低い・取るに足りない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1567,"deck":"kobun","deckNo":95,"word":"よしなし","meaning":"①理由がない・わけもない ②つまらない・くだらない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1568,"deck":"kobun","deckNo":96,"word":"びんなし","meaning":"①気の毒だ・かわいそうだ ②不都合だ・具合が悪い","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1569,"deck":"kobun","deckNo":97,"word":"さうざうし","meaning":"物足りない・心寂しい・所在ない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1570,"deck":"kobun","deckNo":98,"word":"むつかし","meaning":"①うっとうしい・煩わしい ②気味が悪い・不気味だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1571,"deck":"kobun","deckNo":99,"word":"あてなり","meaning":"高貴だ・上品だ・気品がある","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1572,"deck":"kobun","deckNo":100,"word":"きよらなり","meaning":"清らかで美しい・華やかに美しい","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1573,"deck":"kobun","deckNo":101,"word":"さらなり","meaning":"言うまでもない","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1574,"deck":"kobun","deckNo":102,"word":"あらはなり","meaning":"①明らかだ・はっきりしている ②露骨だ・あからさまだ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1575,"deck":"kobun","deckNo":103,"word":"あからさまなり","meaning":"①ちょっと・かりそめだ ②露骨だ・あからさまだ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1576,"deck":"kobun","deckNo":104,"word":"かたくななり","meaning":"①頑固だ・意固地だ ②見苦しい・無骨だ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1577,"deck":"kobun","deckNo":105,"word":"あだなり","meaning":"①浮気だ・誠実でない ②儚い・むなしい","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1578,"deck":"kobun","deckNo":106,"word":"すずろなり","meaning":"①わけもない・むやみだ ②なんとなく","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1579,"deck":"kobun","deckNo":107,"word":"むげなり","meaning":"①ひどい・あんまりだ ②むやみだ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1580,"deck":"kobun","deckNo":108,"word":"おほやけ","meaning":"①朝廷・公 ②公の場・表向き","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1581,"deck":"kobun","deckNo":109,"word":"きは","meaning":"①際・端 ②身分・程度 ③限界","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1582,"deck":"kobun","deckNo":110,"word":"しるし","meaning":"①霊験・効き目 ②印・証拠 ③前兆","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1583,"deck":"kobun","deckNo":111,"word":"ことわり","meaning":"①道理・理屈 ②理由・事情 ③当然であること","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1584,"deck":"kobun","deckNo":112,"word":"ためし","meaning":"①先例・前例 ②例・試し","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1585,"deck":"kobun","deckNo":113,"word":"わざ","meaning":"①こと・行為 ②仕事・職業 ③技芸・芸能","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1586,"deck":"kobun","deckNo":114,"word":"おぼえ","meaning":"①評判・名声 ②貴人の寵愛・信任 ③記憶","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1587,"deck":"kobun","deckNo":115,"word":"ここち","meaning":"①気持ち・心地 ②気分・体調","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1588,"deck":"kobun","deckNo":116,"word":"うつつ","meaning":"①現実・正気 ②現実の世界・現世","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1589,"deck":"kobun","deckNo":117,"word":"つとめて","meaning":"①早朝 ②翌朝","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1590,"deck":"kobun","deckNo":118,"word":"つごもり","meaning":"月末・晦日","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1591,"deck":"kobun","deckNo":119,"word":"ついで","meaning":"①順序・次第 ②機会・ついで ③身分・地位","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1592,"deck":"kobun","deckNo":120,"word":"たより","meaning":"①頼り・拠り所 ②便り・消息 ③手段・手がかり","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1593,"deck":"kobun","deckNo":121,"word":"こころざし","meaning":"①志・意向 ②愛情・好意 ③贈り物・謝礼","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1594,"deck":"kobun","deckNo":122,"word":"よし","meaning":"①理由・わけ ②由緒・いわれ ③趣・風情","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1595,"deck":"kobun","deckNo":123,"word":"よろづ","meaning":"①万・すべて ②いろいろなこと","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1596,"deck":"kobun","deckNo":124,"word":"て","meaning":"①手 ②文字・筆跡 ③手段・方法","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1597,"deck":"kobun","deckNo":125,"word":"ざえ","meaning":"才覚・学問や芸能の才能","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1598,"deck":"kobun","deckNo":126,"word":"おのづから","meaning":"①自然に・ひとりでに ②偶然に ③もしかして・万一","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1599,"deck":"kobun","deckNo":127,"word":"すなはち","meaning":"①すぐに・たちまち ②つまり・すなわち","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1600,"deck":"kobun","deckNo":128,"word":"とく","meaning":"早く・急いで","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1601,"deck":"kobun","deckNo":129,"word":"いつしか","meaning":"①いつの間にか ②早く〜したい・早く","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1602,"deck":"kobun","deckNo":130,"word":"なべて","meaning":"一般に・並べて・すべて","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1603,"deck":"kobun","deckNo":131,"word":"いとど","meaning":"ますます・いっそう","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1604,"deck":"kobun","deckNo":132,"word":"かく","meaning":"このように・こう","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1605,"deck":"kobun","deckNo":133,"word":"とかく","meaning":"あれこれ・何かと","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1606,"deck":"kobun","deckNo":134,"word":"しか","meaning":"そのように・そう","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1607,"deck":"kobun","deckNo":135,"word":"さ","meaning":"そう・そのように","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1608,"deck":"kobun","deckNo":136,"word":"さばかり","meaning":"そのくらい・それほど","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1609,"deck":"kobun","deckNo":137,"word":"さながら","meaning":"①そのまま・まるごと ②あたかも〜のよう","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1610,"deck":"kobun","deckNo":138,"word":"つゆ～打消","meaning":"少しも〜ない・全く〜ない","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1611,"deck":"kobun","deckNo":139,"word":"よも～じ","meaning":"まさか〜ないだろう","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1612,"deck":"kobun","deckNo":140,"word":"なかなか","meaning":"①かえって・むしろ ②中途半端に","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1613,"deck":"kobun","deckNo":141,"word":"さすがに","meaning":"①そうはいってもやはり ②さすがに","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1614,"deck":"kobun","deckNo":142,"word":"かつ","meaning":"①一方では〜他方では ②その上・さらに","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1615,"deck":"kobun","deckNo":143,"word":"など","meaning":"①なぜ・どうして ②など・なんか","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1616,"deck":"kobun","deckNo":144,"word":"なでふ","meaning":"①何という ②どうして・なぜ","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1617,"deck":"kobun","deckNo":145,"word":"ありし","meaning":"以前の・昔の・生前の","pos":"連体詞","example":"","exampleJa":"","origin":"","links":""},{"id":1618,"deck":"kobun","deckNo":146,"word":"れいの","meaning":"いつもの・例の","pos":"連体詞","example":"","exampleJa":"","origin":"","links":""},{"id":1619,"deck":"kobun","deckNo":147,"word":"おとにきく","meaning":"噂に聞く・評判を聞く","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1620,"deck":"kobun","deckNo":148,"word":"いかがはせむ","meaning":"どうしようか・仕方がない","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1621,"deck":"kobun","deckNo":149,"word":"さるべき","meaning":"①しかるべき・ふさわしい ②そうなるはずの・前世からの因縁の","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1622,"deck":"kobun","deckNo":150,"word":"いざたまへ","meaning":"さあ行きましょう・さあ来てください","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1623,"deck":"kobun","deckNo":151,"word":"のたまふ","meaning":"（尊敬）おっしゃる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1624,"deck":"kobun","deckNo":152,"word":"おほす","meaning":"（尊敬）おっしゃる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1625,"deck":"kobun","deckNo":153,"word":"きこしめす","meaning":"（尊敬）①お聞きになる ②お召し上がりになる ③お治めになる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1626,"deck":"kobun","deckNo":154,"word":"ごらんず","meaning":"（尊敬）ご覧になる・お見になる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1627,"deck":"kobun","deckNo":155,"word":"まうす","meaning":"（謙譲）①申し上げる ②〜し申し上げる（補助）","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1628,"deck":"kobun","deckNo":156,"word":"きこゆ","meaning":"①聞こえる ②（謙譲）申し上げる ③評判になる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1629,"deck":"kobun","deckNo":157,"word":"おはす・おはします","meaning":"（尊敬）いらっしゃる・おいでになる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1630,"deck":"kobun","deckNo":158,"word":"おぼす・おぼしめす","meaning":"（尊敬）お思いになる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1631,"deck":"kobun","deckNo":159,"word":"たまふ（四段活用）","meaning":"（尊敬）①お与えになる・くださる ②〜なさる（補助）","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1632,"deck":"kobun","deckNo":160,"word":"たまふ（下二段活用）","meaning":"（謙譲）①いただく・頂戴する ②〜させていただく（補助）","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1633,"deck":"kobun","deckNo":161,"word":"たまはす","meaning":"（尊敬）お与えになる・くださる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1634,"deck":"kobun","deckNo":162,"word":"たまはる","meaning":"（謙譲）いただく・頂戴する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1635,"deck":"kobun","deckNo":163,"word":"うけたまはる","meaning":"（謙譲）①お受けする・承る ②お聞きする","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1636,"deck":"kobun","deckNo":164,"word":"たてまつる","meaning":"（謙譲）①差し上げる ②〜し申し上げる（補助）","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1637,"deck":"kobun","deckNo":165,"word":"はべり","meaning":"①（丁寧）あります・おります ②（謙譲）お仕えする ③〜でございます（補助・丁寧）","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1638,"deck":"kobun","deckNo":166,"word":"さぶらふ","meaning":"①（謙譲）お仕えする・お側に控える ②（丁寧）あります・おります","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1639,"deck":"kobun","deckNo":167,"word":"めす","meaning":"（尊敬）①お呼びになる ②お召しになる・お召し上がりになる ③お乗りになる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1640,"deck":"kobun","deckNo":168,"word":"まうづ","meaning":"（謙譲）①参上する・詣でる ②召し上がる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1641,"deck":"kobun","deckNo":169,"word":"まゐる","meaning":"（謙譲）①参上する ②差し上げる ③召し上がる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1642,"deck":"kobun","deckNo":170,"word":"まゐらす","meaning":"（謙譲）差し上げる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1643,"deck":"kobun","deckNo":171,"word":"まかる","meaning":"（謙譲）①退出する・帰る ②行く・来る","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1644,"deck":"kobun","deckNo":172,"word":"まかづ","meaning":"（謙譲）退出する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1645,"deck":"kobun","deckNo":173,"word":"つかはす","meaning":"（尊敬）お遣わしになる・お与えになる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1646,"deck":"kobun","deckNo":174,"word":"あそばす","meaning":"（尊敬）①なさる ②お遊びになる ③〜なさる（補助）","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1647,"deck":"kobun","deckNo":175,"word":"つかうまつる","meaning":"（謙譲）①お仕えする ②〜し申し上げる（補助）","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1648,"deck":"kobun","deckNo":176,"word":"おほとのごもる","meaning":"（尊敬）お休みになる・お寝みになる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1649,"deck":"kobun","deckNo":177,"word":"しろしめす","meaning":"（尊敬）①お知りになる ②お治めになる・統治なさる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1650,"deck":"kobun","deckNo":178,"word":"行幸・行啓・御幸","meaning":"天皇・皇后・上皇などのお出かけ","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1651,"deck":"kobun","deckNo":179,"word":"そうす","meaning":"（謙譲）天皇・上皇に申し上げる・奏上する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1652,"deck":"kobun","deckNo":180,"word":"けいす","meaning":"（謙譲）中宮・皇后・皇太子に申し上げる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1653,"deck":"kobun","deckNo":181,"word":"しる","meaning":"①知る・分かる ②治める・領有する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1654,"deck":"kobun","deckNo":182,"word":"あくがる","meaning":"①心が体を離れてさまよう ②浮かれて落ち着かない・心惹かれる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1655,"deck":"kobun","deckNo":183,"word":"やすらふ","meaning":"①ためらう・ぐずぐずする ②休む・くつろぐ","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1656,"deck":"kobun","deckNo":184,"word":"うちいづ","meaning":"①出る・出かける ②打ち明ける・口に出す","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1657,"deck":"kobun","deckNo":185,"word":"やつす","meaning":"①質素な姿になる・身をやつす ②出家する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1658,"deck":"kobun","deckNo":186,"word":"おとなふ","meaning":"①訪問する・訪れる ②音を立てる・声をかける","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1659,"deck":"kobun","deckNo":187,"word":"そばむ","meaning":"①横を向く・そっぽを向く ②横になる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1660,"deck":"kobun","deckNo":188,"word":"かたらふ","meaning":"①語り合う・話す ②男女が親しくなる・結婚する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1661,"deck":"kobun","deckNo":189,"word":"すむ","meaning":"①住む ②澄む","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1662,"deck":"kobun","deckNo":190,"word":"さはる","meaning":"①妨げられる・差し支える ②触れる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1663,"deck":"kobun","deckNo":191,"word":"あるじす","meaning":"①もてなす・接待する ②主人として振る舞う","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1664,"deck":"kobun","deckNo":192,"word":"もてなす","meaning":"①扱う・処置する ②もてはやす・大切にする ③振る舞う","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1665,"deck":"kobun","deckNo":193,"word":"きようず","meaning":"興じる・面白がって楽しむ","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1666,"deck":"kobun","deckNo":194,"word":"およすぐ","meaning":"①大人びる・老ける ②成長する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1667,"deck":"kobun","deckNo":195,"word":"ときめく","meaning":"①時流に乗って栄える・寵愛を受ける ②どきどきする","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1668,"deck":"kobun","deckNo":196,"word":"さる","meaning":"①去る・離れる ②避ける・遠ざかる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1669,"deck":"kobun","deckNo":197,"word":"こうず","meaning":"①困る・疲れる ②困窮する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1670,"deck":"kobun","deckNo":198,"word":"かきくらす","meaning":"①空を暗くする ②心を暗くする・悲しみに暮れる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1671,"deck":"kobun","deckNo":199,"word":"うれふ","meaning":"①嘆く・悲しむ ②訴える・嘆願する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1672,"deck":"kobun","deckNo":200,"word":"かこつ","meaning":"①不平を言う・愚痴を言う ②かこつける・口実にする","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1673,"deck":"kobun","deckNo":201,"word":"いたはる","meaning":"①労る・大切にする ②病気になる・苦しむ","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1674,"deck":"kobun","deckNo":202,"word":"ためらふ","meaning":"①ためらう ②心を落ち着ける・静める ③病気や痛みを和らげる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1675,"deck":"kobun","deckNo":203,"word":"おこたる","meaning":"①怠ける・油断する ②病気が治る・快方に向かう","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1676,"deck":"kobun","deckNo":204,"word":"なやむ","meaning":"①悩む・苦しむ ②病気になる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1677,"deck":"kobun","deckNo":205,"word":"おくる","meaning":"①見送る・送る ②先立たれる・後に残る ③贈る","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1678,"deck":"kobun","deckNo":206,"word":"したたむ","meaning":"①準備する・用意する ②処理する・始末する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1679,"deck":"kobun","deckNo":207,"word":"あたらし","meaning":"①惜しい・もったいない ②立派だ・すばらしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1680,"deck":"kobun","deckNo":208,"word":"かたじけなし","meaning":"①恐れ多い・ありがたい ②恥ずかしい・面目ない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1681,"deck":"kobun","deckNo":209,"word":"をこがまし","meaning":"①ばかばかしい・愚かだ ②厚かましい・身の程知らずだ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1682,"deck":"kobun","deckNo":210,"word":"こころにくし","meaning":"①奥ゆかしい・上品で心惹かれる ②憎らしいほど立派だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1683,"deck":"kobun","deckNo":211,"word":"さかし","meaning":"①賢い・利口だ ②しっかりしている ③小賢しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1684,"deck":"kobun","deckNo":212,"word":"すきずきし","meaning":"好色だ・色好みだ・風流を好む","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1685,"deck":"kobun","deckNo":213,"word":"なまめかし","meaning":"①若々しく美しい・優雅だ ②色っぽい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1686,"deck":"kobun","deckNo":214,"word":"いまめかし","meaning":"①今風だ・当世風だ ②華やかだ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1687,"deck":"kobun","deckNo":215,"word":"しどけなし","meaning":"だらしない・くつろいで乱れている","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1688,"deck":"kobun","deckNo":216,"word":"つきづきし","meaning":"似つかわしい・ふさわしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1689,"deck":"kobun","deckNo":217,"word":"なつかし","meaning":"①心惹かれる・親しみやすい ②懐かしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1690,"deck":"kobun","deckNo":218,"word":"めやすし","meaning":"見た目がよい・感じがよい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1691,"deck":"kobun","deckNo":219,"word":"こころやすし","meaning":"①安心だ・気楽だ ②親しい・遠慮がない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1692,"deck":"kobun","deckNo":220,"word":"うしろめたし","meaning":"①気がかりだ・心配だ ②後ろめたい・やましい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1693,"deck":"kobun","deckNo":221,"word":"こころぐるし","meaning":"心苦しい、気の毒だ、気が引ける","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1694,"deck":"kobun","deckNo":222,"word":"まばゆし","meaning":"まぶしい、恥ずかしいほど立派だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1695,"deck":"kobun","deckNo":223,"word":"はづかし","meaning":"①恥ずかしい ②立派で恐れ多い、優れている","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1696,"deck":"kobun","deckNo":224,"word":"つたなし","meaning":"下手だ、拙い、劣っている","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1697,"deck":"kobun","deckNo":225,"word":"こちたし","meaning":"①多い、たくさんだ ②うるさい、煩わしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1698,"deck":"kobun","deckNo":226,"word":"さうなし","meaning":"比べるものがない、並ぶものがない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1699,"deck":"kobun","deckNo":227,"word":"ところせし","meaning":"窮屈だ、場所を取る、立派で近寄りがたい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1700,"deck":"kobun","deckNo":228,"word":"つつまし","meaning":"遠慮がちだ、気が引ける、恥ずかしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1701,"deck":"kobun","deckNo":229,"word":"まさなし","meaning":"良くない、不都合だ、不吉だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1702,"deck":"kobun","deckNo":230,"word":"ねたし","meaning":"①ねたましい、憎らしい ②残念だ、悔しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1703,"deck":"kobun","deckNo":231,"word":"まだし","meaning":"まだ早い、未熟だ、十分でない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1704,"deck":"kobun","deckNo":232,"word":"はしたなし","meaning":"①中途半端だ ②きまりが悪い、体裁が悪い","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1705,"deck":"kobun","deckNo":233,"word":"わりなし","meaning":"①道理に合わない、無理だ ②どうしようもない、つらい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1706,"deck":"kobun","deckNo":234,"word":"ずちなし","meaning":"手立てがない、どうしようもない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1707,"deck":"kobun","deckNo":235,"word":"あへなし","meaning":"①張り合いがない、つまらない ②あっけない、弱々しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1708,"deck":"kobun","deckNo":236,"word":"くまなし","meaning":"①陰がない、隅々まで明るい ②行き届いている、詳しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1709,"deck":"kobun","deckNo":237,"word":"めざまし","meaning":"①目が覚めるほど立派だ、素晴らしい ②不快だ、心外だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1710,"deck":"kobun","deckNo":238,"word":"こころづきなし","meaning":"気に食わない、不愉快だ、好ましくない","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1711,"deck":"kobun","deckNo":239,"word":"ゆくりなし","meaning":"突然だ、思いがけない、不意だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1712,"deck":"kobun","deckNo":240,"word":"あつし","meaning":"病気が重い、重病だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1713,"deck":"kobun","deckNo":241,"word":"あながちなり","meaning":"①強引だ、無理やりだ ②一途だ、ひたむきだ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1714,"deck":"kobun","deckNo":242,"word":"なめげなり","meaning":"無礼だ、失礼だ、生意気だ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1715,"deck":"kobun","deckNo":243,"word":"なのめなり","meaning":"①並々だ、普通だ ②いい加減だ、おろそかだ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1716,"deck":"kobun","deckNo":244,"word":"おぼろけなり","meaning":"並大抵だ、いい加減だ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1717,"deck":"kobun","deckNo":245,"word":"あやにくなり","meaning":"意地が悪い、憎らしい、気に入らない","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1718,"deck":"kobun","deckNo":246,"word":"まめやかなり","meaning":"①真面目だ、誠実だ ②実用的だ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1719,"deck":"kobun","deckNo":247,"word":"せちなり","meaning":"①切実だ、熱心だ ②大切だ、重要だ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1720,"deck":"kobun","deckNo":248,"word":"よそなり","meaning":"①他人事のようだ、関係がない ②よその、別の","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1721,"deck":"kobun","deckNo":249,"word":"うちつけなり","meaning":"①突然だ、急だ ②軽率だ、不用意だ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1722,"deck":"kobun","deckNo":250,"word":"とみなり","meaning":"急だ、突然だ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1723,"deck":"kobun","deckNo":251,"word":"みそかなり","meaning":"ひそかだ、内密だ、人知れない","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1724,"deck":"kobun","deckNo":252,"word":"こまやかなり","meaning":"①細やかだ、丁寧だ ②親密だ、情が深い","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1725,"deck":"kobun","deckNo":253,"word":"らうたげなり","meaning":"かわいらしい、いじらしい","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1726,"deck":"kobun","deckNo":254,"word":"いうなり","meaning":"優美だ、上品だ、趣がある","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1727,"deck":"kobun","deckNo":255,"word":"うち","meaning":"①中、内部 ②宮中、御所 ③自分の家、自分","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1728,"deck":"kobun","deckNo":256,"word":"うへ","meaning":"①上 ②天皇・上皇、主君、貴人 ③妻、正妻","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1729,"deck":"kobun","deckNo":257,"word":"しな","meaning":"①品物 ②種類、身分・品位 ③様子、しぐさ","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1730,"deck":"kobun","deckNo":258,"word":"ふるさと","meaning":"①昔住んでいた所、旧都 ②故郷","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1731,"deck":"kobun","deckNo":259,"word":"こころばへ","meaning":"心遣い、気立て、気持ちの持ちよう","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1732,"deck":"kobun","deckNo":260,"word":"ひま","meaning":"①隙間 ②暇、余裕 ③機会、都合","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1733,"deck":"kobun","deckNo":261,"word":"ひがこと","meaning":"間違い、誤り、道理に外れたこと","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1734,"deck":"kobun","deckNo":262,"word":"とが","meaning":"①罪、過失 ②欠点、短所 ③咎め、非難","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1735,"deck":"kobun","deckNo":263,"word":"そらごと","meaning":"うそ、作り話、でたらめ","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1736,"deck":"kobun","deckNo":264,"word":"せうそこ","meaning":"手紙、便り、連絡","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1737,"deck":"kobun","deckNo":265,"word":"くもい","meaning":"①雲の上、空 ②宮中、御所","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1738,"deck":"kobun","deckNo":266,"word":"かしこまり","meaning":"①恐れ多いこと、畏敬 ②お礼、感謝の言葉","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1739,"deck":"kobun","deckNo":267,"word":"よ・よのなか","meaning":"①世の中、社会 ②男女の仲、夫婦の仲 ③時代、時勢","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1740,"deck":"kobun","deckNo":268,"word":"かぎり","meaning":"①限界、限り ②最期、終わり ③最高、極み","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1741,"deck":"kobun","deckNo":269,"word":"ここら・そこら","meaning":"たくさん、多く","pos":"副詞・名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1742,"deck":"kobun","deckNo":270,"word":"かたみに","meaning":"互いに、代わる代わる","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1743,"deck":"kobun","deckNo":271,"word":"わざと","meaning":"①わざわざ、特別に ②故意に","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1744,"deck":"kobun","deckNo":272,"word":"うたて","meaning":"①いやに、気持ち悪く ②ますます、ひどく","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1745,"deck":"kobun","deckNo":273,"word":"かねて","meaning":"前もって、あらかじめ、以前から","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1746,"deck":"kobun","deckNo":274,"word":"やをら","meaning":"そっと、静かに、ゆっくりと","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1747,"deck":"kobun","deckNo":275,"word":"よもすがら","meaning":"夜通し、一晩中","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1748,"deck":"kobun","deckNo":276,"word":"ゆめ・ゆめゆめ～打消・禁止","meaning":"決して～ない、決して～するな","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1749,"deck":"kobun","deckNo":277,"word":"をさをさ～打消","meaning":"めったに～ない、ほとんど～ない","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1750,"deck":"kobun","deckNo":278,"word":"あなかま","meaning":"ああうるさい、黙れ","pos":"感動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1751,"deck":"kobun","deckNo":279,"word":"かちより","meaning":"かえって、むしろ","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1752,"deck":"kobun","deckNo":280,"word":"けしからず","meaning":"①とんでもない、異様だ ②非常に、甚だしく","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1753,"deck":"kobun","deckNo":281,"word":"おもひやる","meaning":"①思いを馳せる、想像する ②思いやる、同情する","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1754,"deck":"kobun","deckNo":282,"word":"おきつ","meaning":"沖の、沖合いの","pos":"連体詞","example":"","exampleJa":"","origin":"","links":""},{"id":1755,"deck":"kobun","deckNo":283,"word":"すまふ","meaning":"争う、抵抗する、張り合う","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1756,"deck":"kobun","deckNo":284,"word":"さす","meaning":"①指す、刺す ②差し込む、入れる ③鍵をかける、閉める","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1757,"deck":"kobun","deckNo":285,"word":"しほたる","meaning":"①涙で濡れる、しょんぼりする ②しおれる、元気をなくす","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1758,"deck":"kobun","deckNo":286,"word":"たかばる","meaning":"思い上がる、威張る、高慢になる","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1759,"deck":"kobun","deckNo":287,"word":"まつりごつ","meaning":"政治を行う、政務を執る","pos":"動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1760,"deck":"kobun","deckNo":288,"word":"らうらうじ","meaning":"洗練されている、優美だ、気が利いている","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1761,"deck":"kobun","deckNo":289,"word":"むつくけし","meaning":"むさ苦しい、不快だ、うっとうしい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1762,"deck":"kobun","deckNo":290,"word":"おほけなし","meaning":"身の程知らずだ、大それている、恐れ多い","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1763,"deck":"kobun","deckNo":291,"word":"いぶせし","meaning":"①気分が晴れない、鬱陶しい ②不審だ、気がかりだ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1764,"deck":"kobun","deckNo":292,"word":"しるし","meaning":"はっきりしている、明らかだ、著しい","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1765,"deck":"kobun","deckNo":293,"word":"こよなし","meaning":"この上なく優れている、格段に違う","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1766,"deck":"kobun","deckNo":294,"word":"くやし","meaning":"悔しい、残念だ、後悔する","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1767,"deck":"kobun","deckNo":295,"word":"たのし","meaning":"①楽しい、愉快だ ②豊かだ、裕福だ","pos":"形容詞","example":"","exampleJa":"","origin":"","links":""},{"id":1768,"deck":"kobun","deckNo":296,"word":"おもはずなり","meaning":"思いがけない、意外だ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1769,"deck":"kobun","deckNo":297,"word":"ことなり","meaning":"①別だ、異なる ②格別だ、特別に優れている","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1770,"deck":"kobun","deckNo":298,"word":"いろ","meaning":"①色 ②恋愛、情事 ③美しさ、情趣","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1771,"deck":"kobun","deckNo":299,"word":"こころ","meaning":"①心、気持ち ②思いやり、情け ③趣、意味","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1772,"deck":"kobun","deckNo":300,"word":"ゆゑ","meaning":"①理由、わけ ②由緒、風情、趣","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1773,"deck":"kobun","deckNo":301,"word":"あない","meaning":"案内、知らせ、手引き","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1774,"deck":"kobun","deckNo":302,"word":"さた","meaning":"①評判、うわさ ②処理、取り計らい、決定","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1775,"deck":"kobun","deckNo":303,"word":"やう","meaning":"①様子、ありさま ②方法、理由 ③～ようだ","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1776,"deck":"kobun","deckNo":304,"word":"あらまし","meaning":"①予定、計画 ②大体の様子、あらすじ","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1777,"deck":"kobun","deckNo":305,"word":"いそぎ","meaning":"急ぎの用事、準備、支度","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1778,"deck":"kobun","deckNo":306,"word":"つま","meaning":"①端、はし ②妻、夫（配偶者）","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1779,"deck":"kobun","deckNo":307,"word":"はらから","meaning":"兄弟姉妹、同腹のきょうだい","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1780,"deck":"kobun","deckNo":308,"word":"けぢめ","meaning":"区別、けじめ、違い","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1781,"deck":"kobun","deckNo":309,"word":"そのかみ","meaning":"その時、その頃、昔","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1782,"deck":"kobun","deckNo":310,"word":"たたびと","meaning":"ただの人、普通の人","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1783,"deck":"kobun","deckNo":311,"word":"をりふし","meaning":"①季節、時節 ②その時、その折","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1784,"deck":"kobun","deckNo":312,"word":"はやく","meaning":"①すでに、もう ②早く","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1785,"deck":"kobun","deckNo":313,"word":"つくづくと","meaning":"じっくりと、しみじみと、つくづく","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1786,"deck":"kobun","deckNo":314,"word":"せめて","meaning":"①せめて、少なくとも ②無理に、強いて","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1787,"deck":"kobun","deckNo":315,"word":"さりとも","meaning":"そうはいっても、とはいえ、きっと","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1788,"deck":"kobun","deckNo":316,"word":"さて","meaning":"①さて、ところで ②そのまま","pos":"副詞・接続詞","example":"","exampleJa":"","origin":"","links":""},{"id":1789,"deck":"kobun","deckNo":317,"word":"おほかた～打消","meaning":"ほとんど～ない、まったく～ない","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1790,"deck":"kobun","deckNo":318,"word":"かまへて","meaning":"①決して、必ず ②慎重に、よくよく","pos":"副詞","example":"","exampleJa":"","origin":"","links":""},{"id":1791,"deck":"kobun","deckNo":319,"word":"させる","meaning":"これというほどの、大した、特別な","pos":"連体詞","example":"","exampleJa":"","origin":"","links":""},{"id":1792,"deck":"kobun","deckNo":320,"word":"さはれ","meaning":"ええい、ままよ、どうにでもなれ","pos":"感動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1793,"deck":"kobun","deckNo":321,"word":"いとしもなし","meaning":"たいしたことはない","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1794,"deck":"kobun","deckNo":322,"word":"かずならず","meaning":"数に入らない、取るに足りない","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1795,"deck":"kobun","deckNo":323,"word":"いかにぞや","meaning":"どうしたことか、なぜだろう","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1796,"deck":"kobun","deckNo":324,"word":"さればよ・さればこそ","meaning":"だからこそ、思った通りだ、やはり","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1797,"deck":"kobun","deckNo":325,"word":"よのつねなり","meaning":"世間並みだ、普通だ、ありきたりだ","pos":"形容動詞","example":"","exampleJa":"","origin":"","links":""},{"id":1798,"deck":"kobun","deckNo":326,"word":"ただならず","meaning":"①普通ではない、尋常ではない ②妊娠している","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1799,"deck":"kobun","deckNo":327,"word":"ものもおぼえず","meaning":"何も分からない、無我夢中だ、呆然とする","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1800,"deck":"kobun","deckNo":328,"word":"ひとやりならず","meaning":"人に言われてしたのではない、自分の意思だ","pos":"連語","example":"","exampleJa":"","origin":"","links":""},{"id":1801,"deck":"kobun","deckNo":329,"word":"またのひ","meaning":"翌日、次の日","pos":"名詞","example":"","exampleJa":"","origin":"","links":""},{"id":1802,"deck":"kobun","deckNo":330,"word":"～あへず","meaning":"～しきれない、～できない、堪えられない","pos":"連語","example":"","exampleJa":"","origin":"","links":""}]};
 const ALL_DECK_COUNTS = {"en":[{"id":1},{"id":2},{"id":3},{"id":4},{"id":5},{"id":6},{"id":7},{"id":8},{"id":9},{"id":10},{"id":11},{"id":12},{"id":13},{"id":14},{"id":15},{"id":16},{"id":17},{"id":18},{"id":19},{"id":20},{"id":21},{"id":22},{"id":23},{"id":24},{"id":25},{"id":26},{"id":27},{"id":28},{"id":29},{"id":30},{"id":31},{"id":32},{"id":33},{"id":34},{"id":35},{"id":36},{"id":37},{"id":38},{"id":39},{"id":40},{"id":41},{"id":42},{"id":43},{"id":44},{"id":45},{"id":46},{"id":47},{"id":48},{"id":49},{"id":50},{"id":51},{"id":52},{"id":53},{"id":54},{"id":55},{"id":56},{"id":57},{"id":58},{"id":59},{"id":60},{"id":61},{"id":62},{"id":63},{"id":64},{"id":65},{"id":66},{"id":67},{"id":68},{"id":69},{"id":70},{"id":71},{"id":72},{"id":73},{"id":74},{"id":75},{"id":76},{"id":77},{"id":78},{"id":79},{"id":80},{"id":81},{"id":82},{"id":83},{"id":84},{"id":85},{"id":86},{"id":87},{"id":88},{"id":89},{"id":90},{"id":91},{"id":92},{"id":93},{"id":94},{"id":95},{"id":96},{"id":97},{"id":98},{"id":99},{"id":100},{"id":101},{"id":102},{"id":103},{"id":104},{"id":105},{"id":106},{"id":107},{"id":108},{"id":109},{"id":110},{"id":111},{"id":112},{"id":113},{"id":114},{"id":115},{"id":116},{"id":117},{"id":118},{"id":119},{"id":120},{"id":121},{"id":122},{"id":123},{"id":124},{"id":125},{"id":126},{"id":127},{"id":128},{"id":129},{"id":130},{"id":131},{"id":132},{"id":133},{"id":134},{"id":135},{"id":136},{"id":137},{"id":138},{"id":139},{"id":140},{"id":141},{"id":142},{"id":143},{"id":144},{"id":145},{"id":146},{"id":147},{"id":148},{"id":149},{"id":150},{"id":151},{"id":152},{"id":153},{"id":154},{"id":155},{"id":156},{"id":157},{"id":158},{"id":159},{"id":160},{"id":161},{"id":162},{"id":163},{"id":164},{"id":165},{"id":166},{"id":167},{"id":168},{"id":169},{"id":170},{"id":171},{"id":172},{"id":173},{"id":174},{"id":175},{"id":176},{"id":177},{"id":178},{"id":179},{"id":180},{"id":181},{"id":182},{"id":183},{"id":184},{"id":185},{"id":186},{"id":187},{"id":188},{"id":189},{"id":190},{"id":191},{"id":192},{"id":193},{"id":194},{"id":195},{"id":196},{"id":197},{"id":198},{"id":199},{"id":200},{"id":201},{"id":202},{"id":203},{"id":204},{"id":205},{"id":206},{"id":207},{"id":208},{"id":209},{"id":210},{"id":211},{"id":212},{"id":213},{"id":214},{"id":215},{"id":216},{"id":217},{"id":218},{"id":219},{"id":220},{"id":221},{"id":222},{"id":223},{"id":224},{"id":225},{"id":226},{"id":227},{"id":228},{"id":229},{"id":230},{"id":231},{"id":232},{"id":233},{"id":234},{"id":235},{"id":236},{"id":237},{"id":238},{"id":239},{"id":240},{"id":241},{"id":242},{"id":243},{"id":244},{"id":245},{"id":246},{"id":247},{"id":248},{"id":249},{"id":250},{"id":251},{"id":252},{"id":253},{"id":254},{"id":255},{"id":256},{"id":257},{"id":258},{"id":259},{"id":260},{"id":261},{"id":262},{"id":263},{"id":264},{"id":265},{"id":266},{"id":267},{"id":268},{"id":269},{"id":270},{"id":271},{"id":272},{"id":273},{"id":274},{"id":275},{"id":276},{"id":277},{"id":278},{"id":279},{"id":280},{"id":281},{"id":282},{"id":283},{"id":284},{"id":285},{"id":286},{"id":287},{"id":288},{"id":289},{"id":290},{"id":291},{"id":292},{"id":293},{"id":294},{"id":295},{"id":296},{"id":297},{"id":298},{"id":299},{"id":300},{"id":301},{"id":302},{"id":303},{"id":304},{"id":305},{"id":306},{"id":307},{"id":308},{"id":309},{"id":310},{"id":311},{"id":312},{"id":313},{"id":314},{"id":315},{"id":316},{"id":317},{"id":318},{"id":319},{"id":320},{"id":321},{"id":322},{"id":323},{"id":324},{"id":325},{"id":326},{"id":327},{"id":328},{"id":329},{"id":330},{"id":331},{"id":332},{"id":333},{"id":334},{"id":335},{"id":336},{"id":337},{"id":338},{"id":339},{"id":340},{"id":341},{"id":342},{"id":343},{"id":344},{"id":345},{"id":346},{"id":347},{"id":348},{"id":349},{"id":350},{"id":351},{"id":352},{"id":353},{"id":354},{"id":355},{"id":356},{"id":357},{"id":358},{"id":359},{"id":360},{"id":361},{"id":362},{"id":363},{"id":364},{"id":365},{"id":366},{"id":367},{"id":368},{"id":369},{"id":370},{"id":371},{"id":372},{"id":373},{"id":374},{"id":375},{"id":376},{"id":377},{"id":378},{"id":379},{"id":380},{"id":381},{"id":382},{"id":383},{"id":384},{"id":385},{"id":386},{"id":387},{"id":388},{"id":389},{"id":390},{"id":391},{"id":392},{"id":393},{"id":394},{"id":395},{"id":396},{"id":397},{"id":398},{"id":399},{"id":400},{"id":401},{"id":402},{"id":403},{"id":404},{"id":405},{"id":406},{"id":407},{"id":408},{"id":409},{"id":410},{"id":411},{"id":412},{"id":413},{"id":414},{"id":415},{"id":416},{"id":417},{"id":418},{"id":419},{"id":420},{"id":421},{"id":422},{"id":423},{"id":424},{"id":425},{"id":426},{"id":427},{"id":428},{"id":429},{"id":430},{"id":431},{"id":432},{"id":433},{"id":434},{"id":435},{"id":436},{"id":437},{"id":438},{"id":439},{"id":440},{"id":441},{"id":442},{"id":443},{"id":444},{"id":445},{"id":446},{"id":447},{"id":448},{"id":449},{"id":450},{"id":451},{"id":452},{"id":453},{"id":454},{"id":455},{"id":456},{"id":457},{"id":458},{"id":459},{"id":460},{"id":461},{"id":462},{"id":463},{"id":464},{"id":465},{"id":466},{"id":467},{"id":468},{"id":469},{"id":470},{"id":471},{"id":472},{"id":473},{"id":474},{"id":475},{"id":476},{"id":477},{"id":478},{"id":479},{"id":480},{"id":481},{"id":482},{"id":483},{"id":484},{"id":485},{"id":486},{"id":487},{"id":488},{"id":489},{"id":490},{"id":491},{"id":492},{"id":493},{"id":494},{"id":495},{"id":496},{"id":497},{"id":498},{"id":499},{"id":500},{"id":501},{"id":502},{"id":503},{"id":504},{"id":505},{"id":506},{"id":507},{"id":508},{"id":509},{"id":510},{"id":511},{"id":512},{"id":513},{"id":514},{"id":515},{"id":516},{"id":517},{"id":518},{"id":519},{"id":520},{"id":521},{"id":522},{"id":523},{"id":524},{"id":525},{"id":526},{"id":527},{"id":528},{"id":529},{"id":530},{"id":531},{"id":532},{"id":533},{"id":534},{"id":535},{"id":536},{"id":537},{"id":538},{"id":539},{"id":540},{"id":541},{"id":542},{"id":543},{"id":544},{"id":545},{"id":546},{"id":547},{"id":548},{"id":549},{"id":550},{"id":551},{"id":552},{"id":553},{"id":554},{"id":555},{"id":556},{"id":557},{"id":558},{"id":559},{"id":560},{"id":561},{"id":562},{"id":563},{"id":564},{"id":565},{"id":566},{"id":567},{"id":568},{"id":569},{"id":570},{"id":571},{"id":572},{"id":573},{"id":574},{"id":575},{"id":576},{"id":577},{"id":578},{"id":579},{"id":580},{"id":581},{"id":582},{"id":583},{"id":584},{"id":585},{"id":586},{"id":587},{"id":588},{"id":589},{"id":590},{"id":591},{"id":592},{"id":593},{"id":594},{"id":595},{"id":596},{"id":597},{"id":598},{"id":599},{"id":600},{"id":601},{"id":602},{"id":603},{"id":604},{"id":605},{"id":606},{"id":607},{"id":608},{"id":609},{"id":610},{"id":611},{"id":612},{"id":613},{"id":614},{"id":615},{"id":616},{"id":617},{"id":618},{"id":619},{"id":620},{"id":621},{"id":622},{"id":623},{"id":624},{"id":625},{"id":626},{"id":627},{"id":628},{"id":629},{"id":630},{"id":631},{"id":632},{"id":633},{"id":634},{"id":635},{"id":636},{"id":637},{"id":638},{"id":639},{"id":640},{"id":641},{"id":642},{"id":643},{"id":644},{"id":645},{"id":646},{"id":647},{"id":648},{"id":649},{"id":650},{"id":651},{"id":652},{"id":653},{"id":654},{"id":655},{"id":656},{"id":657},{"id":658},{"id":659},{"id":660},{"id":661},{"id":662},{"id":663},{"id":664},{"id":665},{"id":666},{"id":667},{"id":668},{"id":669},{"id":670},{"id":671},{"id":672},{"id":673},{"id":674},{"id":675},{"id":676},{"id":677},{"id":678},{"id":679},{"id":680},{"id":681},{"id":682},{"id":683},{"id":684},{"id":685},{"id":686},{"id":687},{"id":688},{"id":689},{"id":690},{"id":691},{"id":692},{"id":693},{"id":694},{"id":695},{"id":696},{"id":697},{"id":698},{"id":699},{"id":700},{"id":701},{"id":702},{"id":703},{"id":704},{"id":705},{"id":706},{"id":707},{"id":708},{"id":709},{"id":710},{"id":711},{"id":712},{"id":713},{"id":714},{"id":715},{"id":716},{"id":717},{"id":718},{"id":719},{"id":720},{"id":721},{"id":722},{"id":723},{"id":724},{"id":725},{"id":726},{"id":727},{"id":728},{"id":729},{"id":730},{"id":731},{"id":732},{"id":733},{"id":734},{"id":735},{"id":736},{"id":737},{"id":738},{"id":739},{"id":740},{"id":741},{"id":742},{"id":743},{"id":744},{"id":745},{"id":746},{"id":747},{"id":748},{"id":749},{"id":750},{"id":751},{"id":752},{"id":753},{"id":754},{"id":755},{"id":756},{"id":757},{"id":758},{"id":759},{"id":760},{"id":761},{"id":762},{"id":763},{"id":764},{"id":765},{"id":766},{"id":767},{"id":768},{"id":769},{"id":770},{"id":771},{"id":772},{"id":773},{"id":774},{"id":775},{"id":776},{"id":777},{"id":778},{"id":779},{"id":780},{"id":781},{"id":782},{"id":783},{"id":784},{"id":785},{"id":786},{"id":787},{"id":788},{"id":789},{"id":790},{"id":791},{"id":792},{"id":793},{"id":794},{"id":795},{"id":796},{"id":797},{"id":798},{"id":799},{"id":800},{"id":801},{"id":802},{"id":803},{"id":804},{"id":805},{"id":806},{"id":807},{"id":808},{"id":809},{"id":810},{"id":811},{"id":812},{"id":813},{"id":814},{"id":815},{"id":816},{"id":817},{"id":818},{"id":819},{"id":820},{"id":821},{"id":822},{"id":823},{"id":824},{"id":825},{"id":826},{"id":827},{"id":828},{"id":829},{"id":830},{"id":831},{"id":832},{"id":833},{"id":834},{"id":835},{"id":836},{"id":837},{"id":838},{"id":839},{"id":840},{"id":841},{"id":842},{"id":843},{"id":844},{"id":845},{"id":846},{"id":847},{"id":848},{"id":849},{"id":850},{"id":851},{"id":852},{"id":853},{"id":854},{"id":855},{"id":856},{"id":857},{"id":858},{"id":859},{"id":860},{"id":861},{"id":862},{"id":863},{"id":864},{"id":865},{"id":866},{"id":867},{"id":868},{"id":869},{"id":870},{"id":871},{"id":872},{"id":873},{"id":874},{"id":875},{"id":876},{"id":877},{"id":878},{"id":879},{"id":880},{"id":881},{"id":882},{"id":883},{"id":884},{"id":885},{"id":886},{"id":887},{"id":888},{"id":889},{"id":890},{"id":891},{"id":892},{"id":893},{"id":894},{"id":895},{"id":896},{"id":897},{"id":898},{"id":899},{"id":900},{"id":901},{"id":902},{"id":903},{"id":904},{"id":905},{"id":906},{"id":907},{"id":908},{"id":909},{"id":910},{"id":911},{"id":912},{"id":913},{"id":914},{"id":915},{"id":916},{"id":917},{"id":918},{"id":919},{"id":920},{"id":921},{"id":922},{"id":923},{"id":924},{"id":925},{"id":926},{"id":927},{"id":928},{"id":929},{"id":930},{"id":931},{"id":932},{"id":933},{"id":934},{"id":935},{"id":936},{"id":937},{"id":938},{"id":939},{"id":940},{"id":941},{"id":942},{"id":943},{"id":944},{"id":945},{"id":946},{"id":947},{"id":948},{"id":949},{"id":950},{"id":951},{"id":952},{"id":953},{"id":954},{"id":955},{"id":956},{"id":957},{"id":958},{"id":959},{"id":960},{"id":961},{"id":962},{"id":963},{"id":964},{"id":965},{"id":966},{"id":967},{"id":968},{"id":969},{"id":970},{"id":971},{"id":972},{"id":973},{"id":974},{"id":975},{"id":976},{"id":977},{"id":978},{"id":979},{"id":980},{"id":981},{"id":982},{"id":983},{"id":984},{"id":985},{"id":986},{"id":987},{"id":988},{"id":989},{"id":990},{"id":991},{"id":992},{"id":993},{"id":994},{"id":995},{"id":996},{"id":997},{"id":998},{"id":999},{"id":1000},{"id":1001},{"id":1002},{"id":1003},{"id":1004},{"id":1005},{"id":1006},{"id":1007},{"id":1008},{"id":1009},{"id":1010},{"id":1011},{"id":1012},{"id":1013},{"id":1014},{"id":1015},{"id":1016},{"id":1017},{"id":1018},{"id":1019},{"id":1020},{"id":1021},{"id":1022},{"id":1023},{"id":1024},{"id":1025},{"id":1026},{"id":1027},{"id":1028},{"id":1029},{"id":1030},{"id":1031},{"id":1032},{"id":1033},{"id":1034},{"id":1035},{"id":1036},{"id":1037},{"id":1038},{"id":1039},{"id":1040},{"id":1041},{"id":1042},{"id":1043},{"id":1044},{"id":1045},{"id":1046},{"id":1047},{"id":1048},{"id":1049},{"id":1050},{"id":1051},{"id":1052},{"id":1053},{"id":1054},{"id":1055},{"id":1056},{"id":1057},{"id":1058},{"id":1059},{"id":1060},{"id":1061},{"id":1062},{"id":1063},{"id":1064},{"id":1065},{"id":1066},{"id":1067},{"id":1068},{"id":1069},{"id":1070},{"id":1071},{"id":1072},{"id":1073},{"id":1074},{"id":1075},{"id":1076},{"id":1077},{"id":1078},{"id":1079},{"id":1080},{"id":1081},{"id":1082},{"id":1083},{"id":1084},{"id":1085},{"id":1086},{"id":1087},{"id":1088},{"id":1089},{"id":1090},{"id":1091},{"id":1092},{"id":1093},{"id":1094},{"id":1095},{"id":1096},{"id":1097},{"id":1098},{"id":1099},{"id":1100},{"id":1101},{"id":1102},{"id":1103},{"id":1104},{"id":1105},{"id":1106},{"id":1107},{"id":1108},{"id":1109},{"id":1110},{"id":1111},{"id":1112},{"id":1113},{"id":1114},{"id":1115},{"id":1116},{"id":1117},{"id":1118},{"id":1119},{"id":1120},{"id":1121},{"id":1122},{"id":1123},{"id":1124},{"id":1125},{"id":1126},{"id":1127},{"id":1128},{"id":1129},{"id":1130},{"id":1131},{"id":1132},{"id":1133},{"id":1134},{"id":1135},{"id":1136},{"id":1137},{"id":1138},{"id":1139},{"id":1140},{"id":1141},{"id":1142},{"id":1143},{"id":1144},{"id":1145},{"id":1146},{"id":1147},{"id":1148},{"id":1149},{"id":1150},{"id":1151},{"id":1152},{"id":1153},{"id":1154},{"id":1155},{"id":1156},{"id":1157},{"id":1158},{"id":1159},{"id":1160},{"id":1161},{"id":1162},{"id":1163},{"id":1164},{"id":1165},{"id":1166},{"id":1167},{"id":1168},{"id":1169},{"id":1170},{"id":1171},{"id":1172},{"id":1173},{"id":1174},{"id":1175},{"id":1176},{"id":1177},{"id":1178},{"id":1179},{"id":1180},{"id":1181},{"id":1182},{"id":1183},{"id":1184},{"id":1185},{"id":1186},{"id":1187},{"id":1188},{"id":1189},{"id":1190},{"id":1191},{"id":1192},{"id":1193},{"id":1194},{"id":1195},{"id":1196},{"id":1197},{"id":1198},{"id":1199},{"id":1200},{"id":1201},{"id":1202},{"id":1203},{"id":1204},{"id":1205},{"id":1206},{"id":1207},{"id":1208},{"id":1209},{"id":1210},{"id":1211},{"id":1212},{"id":1213},{"id":1214},{"id":1215},{"id":1216},{"id":1217},{"id":1218},{"id":1219},{"id":1220},{"id":1221},{"id":1222},{"id":1223},{"id":1224},{"id":1225},{"id":1226},{"id":1227},{"id":1228},{"id":1229},{"id":1230},{"id":1231},{"id":1232},{"id":1233},{"id":1234},{"id":1235},{"id":1236},{"id":1237},{"id":1238},{"id":1239},{"id":1240},{"id":1241},{"id":1242},{"id":1243},{"id":1244},{"id":1245},{"id":1246},{"id":1247},{"id":1248},{"id":1249},{"id":1250},{"id":1251},{"id":1252},{"id":1253},{"id":1254},{"id":1255},{"id":1256},{"id":1257},{"id":1258},{"id":1259},{"id":1260},{"id":1261},{"id":1262},{"id":1263},{"id":1264},{"id":1265},{"id":1266},{"id":1267},{"id":1268},{"id":1269},{"id":1270},{"id":1271},{"id":1272},{"id":1273},{"id":1274},{"id":1275},{"id":1276},{"id":1277},{"id":1278},{"id":1279},{"id":1280},{"id":1281},{"id":1282},{"id":1283},{"id":1284},{"id":1285},{"id":1286},{"id":1287},{"id":1288},{"id":1289},{"id":1290},{"id":1291},{"id":1292},{"id":1293},{"id":1294},{"id":1295},{"id":1296},{"id":1297},{"id":1298},{"id":1299},{"id":1300},{"id":1301},{"id":1302},{"id":1303},{"id":1304},{"id":1305},{"id":1306},{"id":1307},{"id":1308},{"id":1309},{"id":1310},{"id":1311},{"id":1312},{"id":1313},{"id":1314},{"id":1315},{"id":1316},{"id":1317},{"id":1318},{"id":1319},{"id":1320},{"id":1321},{"id":1322},{"id":1323},{"id":1324},{"id":1325},{"id":1326},{"id":1327},{"id":1328},{"id":1329},{"id":1330},{"id":1331},{"id":1332},{"id":1333},{"id":1334},{"id":1335},{"id":1336},{"id":1337},{"id":1338},{"id":1339},{"id":1340},{"id":1341},{"id":1342},{"id":1343},{"id":1344},{"id":1345},{"id":1346},{"id":1347},{"id":1348},{"id":1349},{"id":1350},{"id":1351},{"id":1352},{"id":1353},{"id":1354},{"id":1355},{"id":1356},{"id":1357},{"id":1358},{"id":1359},{"id":1360},{"id":1361},{"id":1362},{"id":1363},{"id":1364},{"id":1365},{"id":1366},{"id":1367},{"id":1368},{"id":1369},{"id":1370},{"id":1371},{"id":1372},{"id":1373},{"id":1374},{"id":1375},{"id":1376},{"id":1377},{"id":1378},{"id":1379},{"id":1380},{"id":1381},{"id":1382},{"id":1383},{"id":1384},{"id":1385},{"id":1386},{"id":1387},{"id":1388},{"id":1389},{"id":1390},{"id":1391},{"id":1392},{"id":1393},{"id":1394},{"id":1395},{"id":1396},{"id":1397},{"id":1398},{"id":1399},{"id":1400},{"id":1401},{"id":1402},{"id":1403},{"id":1404},{"id":1405},{"id":1406},{"id":1407},{"id":1408},{"id":1409},{"id":1410},{"id":1411},{"id":1412},{"id":1413},{"id":1414},{"id":1415},{"id":1416},{"id":1417},{"id":1418},{"id":1419},{"id":1420},{"id":1421},{"id":1422},{"id":1423},{"id":1424},{"id":1425},{"id":1426},{"id":1427},{"id":1428},{"id":1429},{"id":1430},{"id":1431},{"id":1432},{"id":1433},{"id":1434},{"id":1435},{"id":1436},{"id":1437},{"id":1438},{"id":1439},{"id":1440},{"id":1441},{"id":1442},{"id":1443},{"id":1444},{"id":1445},{"id":1446},{"id":1447},{"id":1448},{"id":1449},{"id":1450},{"id":1451},{"id":1452},{"id":1453},{"id":1454},{"id":1455},{"id":1456},{"id":1457},{"id":1458},{"id":1459},{"id":1460},{"id":1461},{"id":1462},{"id":1463},{"id":1464},{"id":1465},{"id":1466},{"id":1467},{"id":1468},{"id":1469},{"id":1470},{"id":1471},{"id":1472}],"idiom":[{"id":1832},{"id":1833},{"id":1834},{"id":1835},{"id":1836},{"id":1837},{"id":1838},{"id":1839},{"id":1840},{"id":1841},{"id":1842},{"id":1843},{"id":1844},{"id":1845},{"id":1846},{"id":1847},{"id":1848},{"id":1849},{"id":1850},{"id":1851},{"id":1852},{"id":1853},{"id":1854},{"id":1855},{"id":1856},{"id":1857},{"id":1858},{"id":1859},{"id":1860},{"id":1861},{"id":1862},{"id":1863},{"id":1864},{"id":1865},{"id":1866},{"id":1867},{"id":1868},{"id":1869},{"id":1870},{"id":1871},{"id":1872},{"id":1873},{"id":1874},{"id":1875},{"id":1876},{"id":1877},{"id":1878},{"id":1879},{"id":1880},{"id":1881},{"id":1882},{"id":1883},{"id":1884},{"id":1885},{"id":1886},{"id":1887},{"id":1888},{"id":1889},{"id":1890},{"id":1891},{"id":1892},{"id":1893},{"id":1894},{"id":1895},{"id":1896},{"id":1897},{"id":1898},{"id":1899},{"id":1900},{"id":1901},{"id":1902},{"id":1903},{"id":1904},{"id":1905},{"id":1906},{"id":1907},{"id":1908},{"id":1909},{"id":1910},{"id":1911},{"id":1912},{"id":1913},{"id":1914},{"id":1915},{"id":1916},{"id":1917},{"id":1918},{"id":1919},{"id":1920},{"id":1921},{"id":1922},{"id":1923},{"id":1924},{"id":1925},{"id":1926},{"id":1927},{"id":1928},{"id":1929},{"id":1930},{"id":1931},{"id":1932},{"id":1933},{"id":1934},{"id":1935},{"id":1936},{"id":1937}]};
-const VERSION = "Ver.1.0.1";
-const CHANGELOG = [["Ver.1.0.1", "2026-12-27", "記録の書き出しを共有／ダウンロード／コピーの多段に、読み込みに貼り付け入力を追加（スマホでダウンロードできない問題への対策）"], ["Ver.1.0.0", "2026-12-27", "単語ループをオンライン版として公開：端末保存・記録の書き出し/読み込み、ポイント・相棒・実績は世界史と共通"]];
+const VERSION = "Ver.1.1.0";
+const CHANGELOG = [["Ver.1.1.0", "2026-12-27", "スペース版（単語ループ）と同じ見た目・画面構成に作り直し"], ["Ver.1.0.1", "2026-12-27", "記録の書き出しを共有／ダウンロード／コピーの多段に、読み込みに貼り付け入力を追加（スマホでダウンロードできない問題への対策）"], ["Ver.1.0.0", "2026-12-27", "単語ループをオンライン版として公開：端末保存・記録の書き出し/読み込み、ポイント・相棒・実績は世界史と共通"]];
 // 共通ゲーム層（単語ループ オンライン版＋世界史年表一問一答で共有）
 // localStorage キー study-game-v1 に、ポイント・最高コンボ・相棒名・
 // デイリー目標・ログインボーナス・実績を置き、全ページで共有する。
@@ -443,8 +662,8 @@ window.ShareIO = (function () {
     b.type = "button"; b.textContent = label;
     b.style.cssText = "flex:1 1 auto;padding:12px 10px;border-radius:999px;font-size:14px;" +
       "font-weight:700;cursor:pointer;font-family:inherit;border:1.5px solid " +
-      (primary ? "#e4572e" : "#d5cfbf") + ";background:" +
-      (primary ? "#e4572e" : "#fff") + ";color:" + (primary ? "#fff" : "#1b1e28");
+      (primary ? "var(--accent,#e4572e)" : "var(--border,#d5cfbf)") + ";background:" +
+      (primary ? "var(--accent,#e4572e)" : "var(--surface,#fff)") + ";color:" + (primary ? "var(--on-accent,#1b1e28)" : "var(--text,#1b1e28)");
     return b;
   }
   function dialog(title, hint) {
@@ -454,19 +673,19 @@ window.ShareIO = (function () {
     overlay.style.cssText = "position:fixed;inset:0;z-index:200;background:rgba(27,30,40,.45);" +
       "display:flex;align-items:flex-end;justify-content:center";
     var box = document.createElement("div");
-    box.style.cssText = "background:#faf7f0;color:#1b1e28;width:100%;max-width:640px;" +
-      "border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));" +
+    box.style.cssText = "background:var(--surface,#faf7f0);color:var(--text,#1b1e28);width:100%;max-width:640px;" +
+      "border-radius:24px 24px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));" +
       "box-shadow:0 -6px 30px rgba(0,0,0,.25);font-family:inherit";
     var h = document.createElement("div");
     h.textContent = title;
     h.style.cssText = "font-size:17px;font-weight:700;margin:0 0 4px";
     var p = document.createElement("div");
     p.textContent = hint;
-    p.style.cssText = "font-size:13px;color:#6d675a;line-height:1.6;margin:0 0 10px";
+    p.style.cssText = "font-size:13px;color:var(--dim,#6d675a);line-height:1.6;margin:0 0 10px";
     var ta = document.createElement("textarea");
     ta.id = "shareioText";
-    ta.style.cssText = "width:100%;height:150px;box-sizing:border-box;border:1.5px solid #d5cfbf;" +
-      "border-radius:12px;padding:10px;font-size:12px;font-family:monospace;background:#fff;color:#1b1e28";
+    ta.style.cssText = "width:100%;height:150px;box-sizing:border-box;border:1.5px solid var(--border,#d5cfbf);" +
+      "border-radius:12px;padding:10px;font-size:12px;font-family:monospace;background:var(--card,#fff);color:var(--text,#1b1e28)";
     var row = document.createElement("div");
     row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px";
     box.appendChild(h); box.appendChild(p); box.appendChild(ta); box.appendChild(row);
@@ -645,6 +864,80 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const $=id=>document.getElementById(id);
+function reducedMotion(){
+  return !!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+const ICONS={
+  moon:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  volume:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>',
+  volumeX:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="m16 9 6 6M22 9l-6 6"/></svg>',
+  flame:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2s5.2 4.6 5.2 9.2a5.2 5.2 0 0 1-10.4 0c0-2 1-3.7 1-3.7S8.9 9.2 10 9.2C10 6 12 2 12 2z"/></svg>',
+  gift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-4.5.2-4.5-2.2C7.5 3.4 12 4 12 8zm0 0s4.5.2 4.5-2.2C16.5 3.4 12 4 12 8z"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>',
+  target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0zM7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  sparkle:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8z"/></svg>'
+};
+// 相棒SVG（成長6段階: たまご/めばえ/わかば/つぼみ/はなさき/まんかい）
+let compUid=0;
+function companionSvg(stageIdx,extraCls){
+  const u="cg"+(++compUid);
+  let top="";
+  if(stageIdx===1||stageIdx===2){
+    const big=stageIdx===2;
+    top=`<path d="M46 32 C46 26 46 21 46 17" stroke="#1f9d74" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="${big?36:39}" cy="${big?14:15}" rx="${big?10:7}" ry="${big?5.5:4}" fill="url(#${u}l)" transform="rotate(-32 ${big?36:39} ${big?14:15})"/>
+      <ellipse cx="${big?56:53}" cy="${big?11:13}" rx="${big?10:7}" ry="${big?5.5:4}" fill="url(#${u}l)" transform="rotate(32 ${big?56:53} ${big?11:13})"/>`+
+      (big?`<ellipse cx="46" cy="8" rx="6" ry="8" fill="url(#${u}l)"/>`:"");
+  }else if(stageIdx===3){
+    top=`<path d="M46 32 C46 27 46 23 46 20" stroke="#1f9d74" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="38" cy="24" rx="7" ry="4" fill="url(#${u}l)" transform="rotate(-30 38 24)"/>
+      <ellipse cx="54" cy="24" rx="7" ry="4" fill="url(#${u}l)" transform="rotate(30 54 24)"/>
+      <ellipse cx="46" cy="13" rx="7.5" ry="9.5" fill="url(#${u}b)"/>
+      <path d="M40 19 q6 5 12 0 l-2 5 q-4 2-8 0z" fill="#1f9d74"/>`;
+  }else if(stageIdx>=4){
+    let petals="";
+    for(let i=0;i<5;i++){
+      const a=(i/5)*Math.PI*2-Math.PI/2;
+      petals+=`<circle cx="${(46+Math.cos(a)*8).toFixed(1)}" cy="${(15+Math.sin(a)*8).toFixed(1)}" r="6.8" fill="url(#${u}b)"/>`;
+    }
+    top=`<path d="M46 34 C46 30 46 27 46 24" stroke="#1f9d74" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="37" cy="28" rx="7" ry="4" fill="url(#${u}l)" transform="rotate(-28 37 28)"/>
+      <ellipse cx="55" cy="28" rx="7" ry="4" fill="url(#${u}l)" transform="rotate(28 55 28)"/>
+      ${petals}<circle cx="46" cy="15" r="4.6" fill="#ffd94d"/>`;
+  }
+  const wings=stageIdx>=5?
+    `<ellipse cx="16" cy="52" rx="13" ry="7" fill="#cfe4ff" transform="rotate(-32 16 52)"/>
+     <ellipse cx="76" cy="52" rx="13" ry="7" fill="#cfe4ff" transform="rotate(32 76 52)"/>
+     <path d="M14 22l1.4 4.6L20 28l-4.6 1.4L14 34l-1.4-4.6L8 28l4.6-1.4z" fill="#f2b134"/>
+     <path d="M80 14l1.2 3.8L85 19l-3.8 1.2L80 24l-1.2-3.8L75 19l3.8-1.2z" fill="#f2b134"/>
+     <path d="M84 40l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#f2b134"/>`:"";
+  const egg=stageIdx===0;
+  const face=egg?
+    `<path d="M33 58 q4 3.5 8 0M51 58 q4 3.5 8 0" stroke="#4a2f16" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+     <path d="M43 67 q3 3 6 0" stroke="#8a5a2b" stroke-width="2.2" fill="none" stroke-linecap="round"/>`:
+    `<ellipse cx="31" cy="65" rx="5.5" ry="3.6" fill="#ff8f6b" opacity=".85"/>
+     <ellipse cx="61" cy="65" rx="5.5" ry="3.6" fill="#ff8f6b" opacity=".85"/>
+     <circle cx="38" cy="58" r="2.7" fill="#4a2f16"/><circle cx="54" cy="58" r="2.7" fill="#4a2f16"/>
+     <path d="M42 66 q4 4 8 0" stroke="#8a5a2b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  return `<svg class="companion-svg${extraCls?" "+extraCls:""}" viewBox="0 0 92 92" role="img" aria-label="相棒">
+    <defs>
+      <radialGradient id="${u}" cx="38%" cy="30%" r="85%">
+        <stop offset="0%" stop-color="#ffe9c9"/><stop offset="55%" stop-color="#ffc98a"/>
+        <stop offset="100%" stop-color="#ff9e64"/></radialGradient>
+      <linearGradient id="${u}l" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#3ecf97"/><stop offset="100%" stop-color="#1f9d74"/></linearGradient>
+      <linearGradient id="${u}b" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffb3c9"/><stop offset="100%" stop-color="#ff5d8f"/></linearGradient>
+    </defs>${wings}
+    <ellipse cx="46" cy="${egg?57:61}" rx="${egg?27:29}" ry="${egg?35:30}" fill="url(#${u})"/>
+    ${top}${face}</svg>`;
+}
 
 // ---------- テーマ・効果音 ----------
 function applyTheme(){
@@ -653,7 +946,7 @@ function applyTheme(){
   if(t!=="dark"&&t!=="light")
     t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
   document.documentElement.dataset.theme=t;
-  const b=$("themeBtn");if(b)b.textContent=t==="dark"?"☀":"🌙";
+  const b=$("themeBtn");if(b)b.innerHTML=t==="dark"?ICONS.sun:ICONS.moon;
 }
 let soundOn=true;
 try{soundOn=localStorage.getItem(SOUND_KEY)!=="off";}catch(e){}
@@ -675,24 +968,57 @@ function sfx(kind){
   else if(kind==="fanfare"){[523,523,523,659,784,1047].forEach((f,i)=>beep(f,.18,"square",i*.09));}
   else if(kind==="bad"){beep(220,.18,"sine",0);beep(185,.22,"sine",.1);}
 }
-function toast(msg){
+function toast(title,body,icon){
   const box=$("toasts");if(!box)return;
   while(box.children.length>=3)box.firstChild.remove();
-  const el=document.createElement("div");el.className="toast";el.textContent=msg;
+  const el=document.createElement("div");el.className="toast";
+  const ic=document.createElement("span");ic.className="t-icon";
+  ic.innerHTML=icon||ICONS.sparkle;
+  const tx=document.createElement("span");
+  const ti=document.createElement("div");ti.className="t-title";ti.textContent=title;
+  tx.appendChild(ti);
+  if(body){
+    const bo=document.createElement("div");bo.className="t-body";bo.textContent=body;
+    tx.appendChild(bo);
+  }
+  el.appendChild(ic);el.appendChild(tx);
   box.appendChild(el);
   setTimeout(()=>el.remove(),4600);
 }
-function confetti(){
-  const layer=$("confetti");if(!layer)return;
+function confetti(big){
+  const layer=$("confetti");if(!layer||reducedMotion())return;
   const colors=["#e4572e","#1f9d74","#f2b134","#4f7cff","#ff5d8f","#7c4dff"];
-  for(let i=0;i<36;i++){
+  const n=big?90:36;
+  for(let i=0;i<n;i++){
     const el=document.createElement("i");
+    const size=6+Math.random()*7;
     el.style.left=(Math.random()*100)+"vw";
+    el.style.width=size+"px";
+    el.style.height=(Math.random()<.5?size:size*1.5)+"px";
+    el.style.borderRadius=Math.random()<.5?"50%":"2px";
     el.style.background=colors[i%colors.length];
-    el.style.animationDuration=(1.4+Math.random()*1.2)+"s";
-    el.style.animationDelay=(Math.random()*.25)+"s";
+    el.style.animationDuration=(1.7+Math.random()*1.2)+"s";
+    el.style.animationDelay=(Math.random()*.3)+"s";
     layer.appendChild(el);
-    setTimeout(()=>el.remove(),3000);
+    setTimeout(()=>el.remove(),3400);
+  }
+}
+function sparkles(comboNow){
+  const wrap=document.querySelector(".card-wrap");
+  if(!wrap||reducedMotion())return;
+  const colors=["#e3b34e","#1f9d74","#e4572e","#ff5d8f"];
+  const n=comboNow>=10?12:comboNow>=5?9:6;
+  for(let i=0;i<n;i++){
+    const el=document.createElement("span");
+    el.className="sparkle";
+    const a=(i/n)*Math.PI*2+Math.random()*.5;
+    const d=46+Math.random()*38;
+    el.style.left="50%";el.style.top="64px";
+    el.style.background=colors[i%colors.length];
+    el.style.setProperty("--dx",(Math.cos(a)*d).toFixed(0)+"px");
+    el.style.setProperty("--dy",(Math.sin(a)*d-18).toFixed(0)+"px");
+    wrap.appendChild(el);
+    setTimeout(()=>el.remove(),600);
   }
 }
 function speak(word,deck){
@@ -713,6 +1039,12 @@ let roundNo=1, roundTotal=0, roundSettled=0;
 let verdict=null;      // 裏面で選択中の判定（未記録）
 let combo=0, comboBefore=0;
 let lastStageName=null;
+let flipInstant=false;      // 判定変更時はフリップ済みで描く
+let lastComboShown=0;       // コンボバッジのpop判定
+let gaugeShown=false;       // 進捗ゲージの出現アニメーション（画面入場時だけ）
+let lastGaugePct=null;      // ゲージ値変化の遷移開始値
+let lastPointsShown=0;      // 育成のポイントカウントアップ開始値
+let companionGrew=false;    // 次に育成を開いたら squash&stretch
 
 function poolFor(deck){
   const ds=deckState(deck);
@@ -805,9 +1137,10 @@ function checkStage(m){
 }
 
 // ---------- 描画 ----------
-function render(){
+function render(anim){
   renderHeader();renderPills();renderTabs();
   const main=$("main");
+  main.className=anim?"anim-"+anim:"";
   if(curTab==="drill")main.innerHTML=drillHtml(),bindDrill();
   else if(curTab==="grow")main.innerHTML=growHtml(),bindGrow();
   else if(curTab==="list")main.innerHTML=listHtml(),bindList();
@@ -823,22 +1156,24 @@ function renderHeader(){
 function renderPills(){
   const box=$("deckPills");
   if(PAGE.decks.length<2){box.innerHTML="";return;}
-  box.innerHTML=PAGE.decks.map(d=>
+  const idx=PAGE.decks.indexOf(curDeck);
+  box.innerHTML=`<span class="pill-thumb" style="transform:translateX(${idx===0?"0":"calc(100% + 4px)"})"></span>`+
+    PAGE.decks.map(d=>
     `<button class="pill${d===curDeck?" active":""}" data-deck="${d}">${DECK_LABEL[d]}</button>`).join("");
   box.querySelectorAll("[data-deck]").forEach(b=>b.onclick=()=>{
     if(b.dataset.deck===curDeck)return;
     curDeck=b.dataset.deck;
     queue=[];roundNo=1;verdict=null;combo=comboBefore; // 未記録分だけ巻き戻す
-    editTarget=null;
-    render();
+    editTarget=null;gaugeShown=false;
+    render("deck");
   });
 }
 function renderTabs(){
   document.querySelectorAll("nav.tabs button").forEach(b=>{
     b.classList.toggle("active",b.dataset.tab===curTab);
   });
-  const listBtn=document.querySelector('nav.tabs [data-tab="list"]');
-  if(listBtn)listBtn.firstChild.textContent=curDeck==="idiom"?"熟語リスト":"単語リスト";
+  const listBtn=document.querySelector('nav.tabs [data-tab="list"] .tab-label');
+  if(listBtn)listBtn.textContent=curDeck==="idiom"?"熟語リスト":"単語リスト";
 }
 
 function drillHtml(){
@@ -847,16 +1182,20 @@ function drillHtml(){
   const counts=deckCounts(curDeck);
   const ds=deckState(curDeck);
   const pct=counts.total?Math.round(counts.known/counts.total*100):0;
-  let html=`<div class="progress-line">
-    <span>${roundNo}周目 ・ この周 ${roundSettled}/${roundTotal}枚 ・ 通算 ${ds.step}問</span>
-    <span>覚えた ${counts.known}/${counts.total}${counts.pending?`（復習待ち ${counts.pending}）`:""}</span>
-    <span>あと ${queue.length}枚</span>
-    <button class="small-btn" id="soundBtn" aria-label="効果音">${soundOn?"🔊":"🔇"}</button>
-  </div><div class="bar"><i style="width:${pct}%"></i></div>`;
+  const growCls=gaugeShown?"":" gauge-grow";gaugeShown=true;
+  const gaugeFrom=lastGaugePct===null?pct:lastGaugePct;lastGaugePct=pct;
+  let html=`<div class="progress-head">
+    <div class="lines">
+      <div class="l1">${roundNo}周目 ・ この周 ${roundSettled}/${roundTotal} 枚 ・ 通算 ${ds.step} 問</div>
+      <div class="l2">覚えた ${counts.known} / ${counts.total} ${DECK_UNIT[curDeck]}${counts.pending?`（復習待ち ${counts.pending} ${DECK_UNIT[curDeck]}）`:""}</div>
+    </div>
+    <span class="remain">あと ${queue.length} 枚</span>
+    <button class="sound-btn" id="soundBtn" aria-label="効果音">${soundOn?ICONS.volume:ICONS.volumeX}</button>
+  </div><div class="bar drill-bar${growCls}"><i id="drillGauge" data-pct="${pct}" style="width:${gaugeFrom}%"></i></div>`;
   if(!card){
     html+=`<div class="panel done"><div class="big">All done!</div>
       <p>${counts.pending?`復習待ちが${counts.pending}${DECK_UNIT[curDeck]}残ってるよ。少し回すとまた出てくる。`:"全部定着した！"}</p>
-      <div class="data-row" style="justify-content:center">
+      <div class="data-row">
         <button class="small-btn" id="doneAdd">カードを追加</button>
         <button class="small-btn" id="doneReset">このデッキをリセット</button>
       </div></div>`;
@@ -864,40 +1203,50 @@ function drillHtml(){
   }
   const rec=cardRec(curDeck,card.id);
   const wordCls=card.word.length>24?"word xlong":card.word.length>15?"word long":"word";
+  const comboPop=combo>=2&&combo!==lastComboShown;
+  lastComboShown=combo;
   html+=`<div class="card-wrap">
-    ${combo>=2?`<div class="combo-badge" id="comboBadge">${combo}コンボ</div>`:""}
-    <div class="flash" id="flashCard">`;
-  if(!verdict){
-    html+=`${rec.misses>0?`<span class="miss-badge">まだ ×${rec.misses}</span>`:""}
-      <button class="speak-btn" id="speakBtn">🔊 発音</button>
-      <div class="${wordCls}">${esc(card.word)}</div>
-      <div class="hint">意味を思い浮かべて、下で「まだ」か「知ってる」を押してね</div>`;
-  }else{
+    ${combo>=2?`<div class="combo-badge${comboPop?" combo-pop":""}" id="comboBadge">${ICONS.flame}${combo}コンボ</div>`:""}
+    <div class="card-scene" id="cardScene">
+    <div class="flash${verdict&&flipInstant?" flipped":""}" id="flashCard">
+      <div class="face front">
+        <button class="speak-btn" id="speakBtn">🔊 発音</button>
+        <div class="${wordCls}">${esc(card.word)}</div>
+        ${rec.misses>0?`<span class="miss-chip">まだ ×${rec.misses}</span>`:""}
+        <div class="hint">意味を思い浮かべて、下で「まだ」か「知ってる」を押してね</div>
+      </div>`;
+  if(verdict){
+    // 判定前に裏面は描画しない（答えがDOMに載らないように）
     const memoTag=curDeck==="idiom"?"覚え方":curDeck==="kobun"?"成り立ち":"語源";
-    html+=`<div class="back">
-      <div class="head"><span class="${wordCls}">${esc(card.word)}</span>
+    html+=`<div class="face back-face"><div class="back">
+      <div class="head"><span class="word">${esc(card.word)}</span>
       ${card.pos?`<span class="pos-chip">${esc(card.pos)}</span>`:""}
-      <span class="verdict-chip ${verdict}">${verdict==="known"?"✓ 知ってる":"✓ まだ"}</span></div>
+      <span class="verdict-chip ${verdict}"><span class="check">${ICONS.check}</span>${verdict==="known"?"知ってる":"まだ"}</span></div>
       <div class="meaning">${esc(card.meaning)}</div>
-      ${card.example?`<div class="field"><span class="tag">例文</span>${esc(card.example)}${card.exampleJa?`<div class="ja">${esc(card.exampleJa)}</div>`:""}</div>`:""}
+      ${card.example?`<div class="field"><span class="tag">例文</span><span class="ex">${esc(card.example)}</span>${card.exampleJa?`<div class="ja">${esc(card.exampleJa)}</div>`:""}</div>`:""}
       ${card.origin?`<div class="field"><span class="tag">${memoTag}</span>${esc(card.origin)}</div>`:""}
       ${card.links?`<div class="field"><span class="tag">つながり</span>${esc(card.links)}</div>`:""}
-    </div>`;
+    </div></div>`;
   }
-  html+=`</div></div>`;
+  html+=`</div></div></div>`;
   if(!verdict){
     html+=`<div class="judge-row">
       <button class="judge still" id="stillBtn">まだ</button>
       <button class="judge known" id="knownBtn">知ってる</button></div>`;
   }else{
     const other=verdict==="known"?"still":"known";
-    html+=`<div class="judge-row">
-      <button class="judge change" id="changeBtn">「${other==="known"?"知ってる":"まだ"}」に変える</button>
+    html+=`<div class="judge-stack">
+      <button class="judge change to-${other}" id="changeBtn">「${other==="known"?"知ってる":"まだ"}」に変える</button>
       <button class="judge next" id="nextBtn">次へで記録 →</button></div>`;
   }
   return html;
 }
 function bindDrill(){
+  const gauge=$("drillGauge");
+  if(gauge){
+    const raf=window.requestAnimationFrame||(fn=>setTimeout(fn,16));
+    raf(()=>{gauge.style.width=gauge.dataset.pct+"%";});
+  }
   const sb=$("soundBtn");
   if(sb)sb.onclick=()=>{soundOn=!soundOn;
     try{localStorage.setItem(SOUND_KEY,soundOn?"on":"off");}catch(e){}render();};
@@ -905,24 +1254,26 @@ function bindDrill(){
   if(sp)sp.onclick=()=>{const c=currentCard();if(c)speak(c.word,curDeck);};
   const choose=v=>{
     if(verdict)return;
-    comboBefore=combo;verdict=v;
+    comboBefore=combo;verdict=v;flipInstant=false;
     combo=v==="known"?comboBefore+1:0;
     render();
-    const f=$("flashCard");
-    if(f)f.classList.add(v==="known"?"pop":"shake");
+    const f=$("flashCard"),scene=$("cardScene");
+    const raf=window.requestAnimationFrame||(fn=>setTimeout(fn,16));
+    raf(()=>{if(f)f.classList.add("flipped");});
+    if(scene)scene.classList.add(v==="known"?"hop":"wobble");
   };
   const st=$("stillBtn"),kn=$("knownBtn");
   if(st)st.onclick=()=>choose("still");
   if(kn)kn.onclick=()=>choose("known");
   const ch=$("changeBtn");
   if(ch)ch.onclick=()=>{
-    verdict=verdict==="known"?"still":"known";
+    verdict=verdict==="known"?"still":"known";flipInstant=true;
     combo=verdict==="known"?comboBefore+1:0;
     render();
   };
   const nx=$("nextBtn");
   if(nx)nx.onclick=commitAndAdvance;
-  const da=$("doneAdd");if(da)da.onclick=()=>{curTab="add";render();};
+  const da=$("doneAdd");if(da)da.onclick=()=>{curTab="add";render("tab");};
   const dr=$("doneReset");if(dr)dr.onclick=()=>resetDeck(curDeck);
 }
 function commitAndAdvance(){
@@ -931,26 +1282,34 @@ function commitAndAdvance(){
   const r=commitVerdict(v);
   if(!r)return;
   if(v==="known"){
-    sfx(r.reviewPass||r.comboNow%5===0?"great":"good");
-    if(r.reviewPass||r.comboNow%5===0)confetti();
+    if(r.reviewPass){sfx("great");confetti(true);}
+    else if(r.comboNow%5===0){sfx("great");confetti(false);}
+    else sfx("good");
   }else sfx("bad");
-  if(r.dailyHit){toast("デイリー目標達成！");confetti();sfx("fanfare");}
-  for(const a of r.newly){toast(`実績解除：${a.name}`);confetti();}
-  if(r.stageChanged){toast(`相棒が${SG.stageOf(metrics().verifiedCount).name}に育った！`);confetti();}
+  if(r.dailyHit){toast("デイリー目標達成！","今日の目標クリアだよ",ICONS.target);
+    confetti(true);sfx("fanfare");}
+  for(const a of r.newly){toast("実績解除",a.name,ICONS.trophy);confetti(true);}
+  if(r.stageChanged){companionGrew=true;
+    toast("相棒が育った！",`${SG.stageOf(metrics().verifiedCount).name}になったよ`,ICONS.sparkle);
+    confetti(true);}
   const hadQueue=queue.length>0;
   ensureQueue();
   if(!hadQueue&&queue.length){
-    roundNo++;toast(`${roundNo-1}周目クリア！`);confetti();sfx("fanfare");
+    roundNo++;toast(`${roundNo-1}周目クリア！`,"次の周に進むよ",ICONS.sparkle);
+    confetti(true);sfx("fanfare");
   }
   render();
+  if(v==="known")sparkles(r.comboNow);
   if(r.gained>0){
     const wrap=document.querySelector(".card-wrap");
     if(wrap){
+      while(wrap.querySelectorAll(".float-pt").length>=3)
+        wrap.querySelector(".float-pt").remove();
       const el=document.createElement("div");
       el.className="float-pt"+(r.gained>=30?" big":"");
       el.textContent=`+${r.gained}pt`;
       wrap.appendChild(el);
-      setTimeout(()=>el.remove(),1050);
+      setTimeout(()=>el.remove(),1150);
     }
   }
 }
@@ -959,55 +1318,73 @@ function growHtml(){
   SG.reload();syncTotals();
   const m=metrics();
   const stage=SG.stageOf(m.verifiedCount),next=SG.nextStage(m.verifiedCount);
+  const stageIdx=SG.STAGES.indexOf(stage);
   const dest=SG.destinationOf(m.verifiedCount),nextDest=SG.nextDestination(m.verifiedCount);
+  const destIdx=SG.DESTINATIONS.indexOf(dest);
   const info=SG.bonusInfo();
   const gaugePct=next?Math.round((m.verifiedCount-stage.at)/(next.at-stage.at)*100):100;
   const routePct=Math.min(100,Math.round(m.verifiedCount/280*100));
-  let html="";
+  const dailyPct=Math.min(100,Math.round(m.todayAnswers/SG.G.dailyGoal.goal*100));
+  let html=`<h2 class="screen-title">育成</h2>
+  <p class="screen-desc">ポイント・相棒・デイリーは世界史と共通だよ</p>`;
   if(info.available)
-    html+=`<div class="bonus-banner"><span>🎁 ログインボーナス <b>+${info.points}pt</b>（${info.streak}日連続）</span>
-      <button id="bonusBtn">受け取る</button></div>`;
-  html+=`<div class="panel companion">
-    <div class="emoji" id="companionEmoji">${stage.emoji}</div>
-    <div><b>${esc(SG.G.companionName||"相棒")}</b>
-      <button class="small-btn" id="nameBtn">✎ 名前</button>
-      <span class="stage-chip">${stage.name}</span></div>
-    <p style="color:var(--dim);font-size:13px">${esc(stage.blurb)}</p>
-    <p style="font-size:13px">学んだ ${m.knownCount}/${m.totalWords}項目・定着 ${m.verifiedCount}項目</p>
-    <div class="bar"><i style="width:${gaugePct}%"></i></div>
-    <p style="color:var(--dim);font-size:12px">${next?`次の姿（${next.name}）まであと${next.at-m.verifiedCount}項目`:"最終段階に到達！"}</p>
-  </div>
-  <div class="panel">
-    <b>旅の途中</b>：${dest.name}${nextDest?` → 次は「${nextDest.name}」まであと${nextDest.at-m.verifiedCount}項目`:"（到達！）"}
-    <div class="route">${SG.DESTINATIONS.map(d=>
-      `<span class="dot${m.verifiedCount>=d.at?" done":""}${d===dest?" now":""}" title="${d.name}"></span>`).join("")}</div>
-    <div class="bar" style="margin-top:8px"><i style="width:${routePct}%"></i></div>
-  </div>
-  <div class="panel">
-    <b>デイリー</b>　今日 ${m.todayAnswers}/${SG.G.dailyGoal.goal}問
-    <div class="bar" style="margin:8px 0"><i style="width:${Math.min(100,Math.round(m.todayAnswers/SG.G.dailyGoal.goal*100))}%"></i></div>
-    <button class="small-btn" id="goalDown">目標 −5</button>
-    <button class="small-btn" id="goalUp">目標 +5</button>
+    html+=`<div class="bonus-card"><span class="gift">${ICONS.gift}</span>
+      <span class="txt">ログインボーナス <b>+${info.points}pt</b><br>${info.streak}日連続</span>
+      <button class="claim" id="bonusBtn">受け取る</button></div>`;
+  html+=`<div class="panel companion-panel">
+    <span id="companionTap">${companionSvg(stageIdx,companionGrew?"grow-up":"")}</span>
+    <div class="companion-name"><span class="name">${esc(SG.G.companionName||"相棒")}</span>
+      <span class="stage-chip">${stage.name}</span>
+      <button class="pencil-btn" id="nameBtn" aria-label="名前を変える">${ICONS.pencil}</button></div>
+    <p class="companion-blurb">${esc(stage.blurb)}</p>
+    <p class="companion-learned">学んだ ${m.knownCount}/${m.totalWords} 項目 ・ 定着 ${m.verifiedCount} 項目</p>
+    <div class="bar thin accent"><i style="width:${gaugePct}%"></i></div>
+    <p class="companion-next">${next?`次の姿（${next.name}）まであと${next.at-m.verifiedCount}項目`:"最終段階に到達！"}</p>
+    <div class="route-box">
+      <div class="route-head">いま「${dest.name}」${nextDest?` ・ ${nextDest.name}まであと${nextDest.at-m.verifiedCount}項目`:"（到達！）"}</div>
+      <div class="route"><span class="track"><i style="width:${routePct}%"></i></span>
+      ${SG.DESTINATIONS.map((d,i)=>
+        `<span class="dot${m.verifiedCount>=d.at?" done":i===destIdx+1?" next":""}" title="${d.name}" style="left:${i/(SG.DESTINATIONS.length-1)*100}%;animation-delay:${i*70}ms"></span>`).join("")}</div>
+      <div class="route-ends"><span>${SG.DESTINATIONS[0].name}</span>
+        <span>${SG.DESTINATIONS[SG.DESTINATIONS.length-1].name}</span></div>
+    </div>
+    <div class="daily-row">
+      <div class="daily-head"><span class="target">${ICONS.target}</span>
+        <span class="label">デイリー</span>
+        <span class="count">今日 ${m.todayAnswers}/${SG.G.dailyGoal.goal} 問</span>
+        <button class="step-btn" id="goalDown" aria-label="目標を減らす">−</button>
+        <button class="step-btn" id="goalUp" aria-label="目標を増やす">＋</button></div>
+      <div class="bar thin${m.todayAnswers>=SG.G.dailyGoal.goal?"":" accent"}"><i style="width:${dailyPct}%"></i></div>
+    </div>
   </div>
   <div class="stat-grid">
-    <div class="stat"><b>${SG.G.points}pt</b><span>ポイント</span></div>
-    <div class="stat"><b>${SG.G.loginBonus.streakDays}日</b><span>連続ログイン</span></div>
-    <div class="stat"><b>${SG.G.bestCombo}</b><span>最高コンボ</span></div>
+    <div class="stat"><span class="label">${ICONS.star}ポイント</span>
+      <span class="value" id="pointsValue">${lastPointsShown}pt</span></div>
+    <div class="stat"><span class="label">${ICONS.calendar}連続ログイン</span>
+      <span class="value">${SG.G.loginBonus.streakDays}日</span></div>
+    <div class="stat"><span class="label">${ICONS.flame}最高コンボ</span>
+      <span class="value">${SG.G.bestCombo}</span></div>
   </div>
-  <button class="primary" id="goDrill">解くタブで回す</button>`;
+  <button class="primary" id="goDrill">解くタブで回す →</button>`;
   return html;
 }
 function bindGrow(){
+  companionGrew=false;
   const bb=$("bonusBtn");
   if(bb)bb.onclick=()=>{
     const r=SG.claimBonus(()=>metrics());
-    if(r){toast(`ログインボーナス +${r.points}pt（${r.streak}日連続）`);
-      confetti();sfx("fanfare");
-      for(const a of r.newly)toast(`実績解除：${a.name}`);}
+    if(r){toast(`ログインボーナス +${r.points}pt`,`${r.streak}日連続`,ICONS.gift);
+      confetti(true);sfx("fanfare");
+      for(const a of r.newly)toast("実績解除",a.name,ICONS.trophy);}
     render();
   };
-  const em=$("companionEmoji");
-  if(em)em.onclick=()=>{em.classList.remove("jump");void em.offsetWidth;em.classList.add("jump");};
+  const tap=$("companionTap");
+  if(tap)tap.onclick=()=>{
+    const svg=tap.querySelector(".companion-svg");if(!svg)return;
+    svg.classList.remove("hop","grow-up");void svg.getBoundingClientRect();
+    svg.classList.add("hop");
+    setTimeout(()=>svg.classList.remove("hop"),500);
+  };
   const nb=$("nameBtn");
   if(nb)nb.onclick=()=>{
     const name=prompt("相棒の名前（最大20字、空で「相棒」に戻る）",SG.G.companionName||"");
@@ -1017,7 +1394,23 @@ function bindGrow(){
   const gd=$("goalDown"),gu=$("goalUp");
   if(gd)gd.onclick=()=>{SG.G.dailyGoal.goal=Math.max(5,SG.G.dailyGoal.goal-5);SG.save();render();};
   if(gu)gu.onclick=()=>{SG.G.dailyGoal.goal=Math.min(100,SG.G.dailyGoal.goal+5);SG.save();render();};
-  const go=$("goDrill");if(go)go.onclick=()=>{curTab="drill";render();};
+  const go=$("goDrill");if(go)go.onclick=()=>{curTab="drill";gaugeShown=false;render("tab");};
+  // ポイントのカウントアップ（650ms）
+  const pv=$("pointsValue");
+  if(pv){
+    const from=lastPointsShown,to=SG.G.points;
+    lastPointsShown=to;
+    if(from===to||reducedMotion())pv.textContent=`${to}pt`;
+    else{
+      const t0=performance.now();
+      const tick=t=>{
+        const k=Math.min(1,(t-t0)/650);
+        pv.textContent=`${Math.round(from+(to-from)*k)}pt`;
+        if(k<1)requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  }
 }
 
 let listQuery="";
@@ -1026,36 +1419,47 @@ function listHtml(){
   const q=listQuery.trim().toLowerCase();
   const rows=cards.filter(c=>!q||c.word.toLowerCase().includes(q)||
     (c.meaning||"").toLowerCase().includes(q));
-  let html=`<input class="search" id="listSearch" type="search" placeholder="見出し語・意味で検索"
-    value="${esc(listQuery)}">
-    <div class="progress-line"><span>${DECK_LABEL[curDeck]} ${rows.length}/${cards.length}${DECK_UNIT[curDeck]}</span></div>
-    <div class="panel" style="padding:4px 14px">`;
+  let html=`<div class="search-row">
+    <input class="search" id="listSearch" type="search" placeholder="見出し語・意味で検索"
+      value="${esc(listQuery)}">
+    <button class="add-pill" id="listAddBtn">＋ 追加</button></div>
+    <div class="list-count">${DECK_LABEL[curDeck]} ${rows.length}/${cards.length}${DECK_UNIT[curDeck]}</div>
+    <div class="rows">`;
   for(const c of rows){
     const rec=cardRec(curDeck,c.id),st=derivedState(rec);
     html+=`<div class="row" data-id="${esc(c.id)}">
-      <span class="w">${esc(c.word)}</span>
-      ${c.pos?`<span style="color:var(--dim);font-size:12px">${esc(c.pos)}</span>`:""}
-      <span class="m">${esc(c.meaning)}</span>
-      ${rec.misses>0?`<span class="st pending">まだ ×${rec.misses}</span>`:""}
-      ${st==="verified"?`<span class="st verified">定着</span>`:""}
-      ${st==="pending"?`<span class="st pending">復習待ち</span>`:""}
-      <button data-act="toggle">${st==="learning"?"覚えた":"学習中"}</button>
-      <button data-act="edit">編集</button>
-      <button data-act="del" class="danger">削除</button>
+      <div class="main-col">
+        <div class="w-line"><span class="w">${esc(c.word)}</span>
+        ${c.pos?`<span class="pos">${esc(c.pos)}</span>`:""}</div>
+        <div class="m">${esc(c.meaning)}</div>
+        ${(rec.misses>0||st!=="learning")?`<div class="meta">
+          ${rec.misses>0?`<span class="miss">まだ ×${rec.misses}</span>`:""}
+          ${st==="verified"?`<span class="st-verified">定着</span>`:""}
+          ${st==="pending"?`<span class="st-pending">復習待ち</span>`:""}
+        </div>`:""}
+      </div>
+      <div class="side">
+        <button class="status-pill ${st==="learning"?"learning":"known"}" data-act="toggle">${st==="learning"?"学習中":"覚えた"}</button>
+        <span class="mini-row">
+          <button class="mini" data-act="edit">編集</button>
+          <button class="mini danger" data-act="del">削除</button>
+        </span>
+      </div>
     </div>`;
   }
   html+=`</div>
   <div class="data-row">
     <button class="small-btn" id="exportBtn">記録を書き出し</button>
     <button class="small-btn" id="importBtn">記録を読み込み</button>
-    <input type="file" id="importFile" accept=".json,application/json" hidden>
   </div>
   <div class="danger-zone">
-    <button class="small-btn" id="resetBtn" style="color:var(--still)">${DECK_LABEL[curDeck]}デッキをリセット</button>
+    <button class="small-btn" id="resetBtn">${DECK_LABEL[curDeck]}デッキをリセット</button>
   </div>`;
   return html;
 }
 function bindList(){
+  const ab=$("listAddBtn");
+  if(ab)ab.onclick=()=>{editTarget=null;curTab="add";render("tab");};
   const s=$("listSearch");
   if(s)s.oninput=()=>{listQuery=s.value;
     const pos=s.selectionStart;render();
@@ -1123,46 +1527,54 @@ function statsHtml(){
   const nextDest=SG.nextDestination(m.verifiedCount);
   const info=SG.bonusInfo();
   const unlocked=SG.ACHIEVEMENTS.filter(a=>SG.G.achievements[a.id]).length;
-  let html=`<div class="stat-grid">
-    <div class="stat"><b>${ds.step}問</b><span>通算回答（${DECK_LABEL[curDeck]}）</span></div>
-    <div class="stat"><b>${totalMisses}回</b><span>「まだ」の合計</span></div>
-    <div class="stat"><b>${counts.known}/${counts.total}</b><span>知ってる（定着${counts.verified}・復習待ち${counts.pending}）</span></div>
+  let html=`<h2 class="screen-title">成績（${DECK_LABEL[curDeck]}）</h2>
+  <p class="screen-desc">このデッキの記録と、全体の共通記録</p>
+  <div class="stat-grid two">
+    <div class="stat"><span class="label">通算回答</span><span class="value">${ds.step}問</span></div>
+    <div class="stat"><span class="label">「まだ」の合計</span><span class="value">${totalMisses}回</span></div>
+    <div class="stat"><span class="label">知ってる</span><span class="value">${counts.known}/${counts.total}</span></div>
+    <div class="stat"><span class="label">定着（復習待ち ${counts.pending}）</span><span class="value">${counts.verified}</span></div>
   </div>`;
   if(weak.length){
-    html+=`<h2>苦手な${curDeck==="idiom"?"熟語":"単語"}トップ10</h2><div class="panel" style="padding:4px 14px">`;
+    html+=`<h2 class="section">苦手な${curDeck==="idiom"?"熟語":"単語"}トップ10</h2><div class="rows">`;
     for(const x of weak){
       const st=derivedState(x.rec);
-      html+=`<div class="row"><span class="w">${esc(x.c.word)}</span>
-        <span class="m">${esc(x.c.meaning)}</span>
-        <span class="st pending">まだ ×${x.rec.misses}</span>
-        ${st==="verified"?`<span class="st verified">定着</span>`:""}
-        ${st==="pending"?`<span class="st pending">復習待ち</span>`:""}</div>`;
+      html+=`<div class="row"><div class="main-col">
+        <div class="w-line"><span class="w">${esc(x.c.word)}</span></div>
+        <div class="m">${esc(x.c.meaning)}</div>
+        <div class="meta"><span class="miss">まだ ×${x.rec.misses}</span>
+        ${st==="verified"?`<span class="st-verified">定着</span>`:""}
+        ${st==="pending"?`<span class="st-pending">復習待ち</span>`:""}</div>
+      </div></div>`;
     }
     html+=`</div>`;
   }
   if(posRows.length){
-    html+=`<h2>${curDeck==="idiom"?"種類":"品詞"}別の「まだ」</h2><div class="panel">`;
+    html+=`<h2 class="section">${curDeck==="idiom"?"種類":"品詞"}別の「まだ」</h2><div class="panel">`;
     for(const [name,n] of posRows)
       html+=`<div class="posbar"><span class="name">${esc(name)}</span>
-        <span class="track"><i style="width:${Math.round(n/posMax*100)}%"></i></span><span>${n}</span></div>`;
+        <span class="bar thin still"><i style="width:${Math.round(n/posMax*100)}%"></i></span><span class="n">${n}</span></div>`;
     html+=`</div>`;
   }
-  html+=`<h2>全体（単語＋世界史 共通）</h2>
+  html+=`<h2 class="section">全体（単語＋世界史 共通）</h2>
   <div class="stat-grid">
-    <div class="stat"><b>${SG.G.points}pt</b><span>累計ポイント</span></div>
-    <div class="stat"><b>${SG.G.loginBonus.streakDays}日</b><span>連続ログイン</span></div>
-    <div class="stat"><b>${SG.G.bestCombo}</b><span>最高コンボ</span></div>
+    <div class="stat"><span class="label">${ICONS.star}ポイント</span><span class="value">${SG.G.points}pt</span></div>
+    <div class="stat"><span class="label">${ICONS.calendar}連続ログイン</span><span class="value">${SG.G.loginBonus.streakDays}日</span></div>
+    <div class="stat"><span class="label">${ICONS.flame}最高コンボ</span><span class="value">${SG.G.bestCombo}</span></div>
   </div>
-  ${info.available?`<p style="color:var(--gold);font-size:13px">🎁 ログインボーナス未受取（+${info.points}pt、育成タブから）</p>`:""}
-  <div class="panel">${stage.emoji} <b>${esc(SG.G.companionName||"相棒")}</b>（${stage.name}）・
-    定着 ${m.verifiedCount}項目・現在地「${dest.name}」${nextDest?`・次の目的地まであと${nextDest.at-m.verifiedCount}項目`:""}・
-    今日のデイリー ${m.todayAnswers}/${SG.G.dailyGoal.goal}問</div>
-  <h2>実績（${unlocked}/${SG.ACHIEVEMENTS.length}）</h2><div class="panel" style="padding:4px 14px">`;
+  ${info.available?`<p class="bonus-note">ログインボーナス未受取（+${info.points}pt、育成タブから）</p>`:""}
+  <div class="panel companion-card">${companionSvg(SG.STAGES.indexOf(stage))}
+    <div class="info"><b>${esc(SG.G.companionName||"相棒")}</b>
+      <span class="stage-chip">${stage.name}</span><br>
+      定着 ${m.verifiedCount}項目 ・ 現在地「${dest.name}」${nextDest?` ・ 次の目的地まであと${nextDest.at-m.verifiedCount}項目`:""}<br>
+      今日のデイリー ${m.todayAnswers}/${SG.G.dailyGoal.goal}問</div></div>
+  <h2 class="section">実績（${unlocked}/${SG.ACHIEVEMENTS.length}）</h2><div class="ach-grid">`;
   for(const a of SG.ACHIEVEMENTS){
     const at=SG.G.achievements[a.id];
-    html+=`<div class="ach${at?" on":""}"><b>${esc(a.name)}</b>
-      <span style="color:var(--dim);font-size:12px">${esc(a.description)}</span>
-      ${at?`<span class="d">${String(at).slice(0,10)}</span>`:""}</div>`;
+    html+=`<div class="ach${at?" on":""}">
+      <div class="ach-head">${at?ICONS.trophy:ICONS.lock}${esc(a.name)}</div>
+      <div class="ach-desc">${esc(a.description)}</div>
+      ${at?`<div class="ach-date">${String(at).slice(0,10)} 解除</div>`:""}</div>`;
   }
   html+=`</div>`;
   return html;
@@ -1176,17 +1588,18 @@ function addHtml(){
   const memoLabel=deck==="idiom"?"ニュアンス・覚え方メモ":deck==="kobun"?"成り立ち・覚え方メモ":"語源・成り立ちメモ";
   const linkLabel=deck==="idiom"?"混同しやすい熟語・つながり":deck==="kobun"?"関連語":"同じ語根・派生語";
   const v=k=>esc(card?card[k]||"":"");
-  return `<h2 style="margin-top:0">${card?"カードを編集":DECK_LABEL[deck]+"を追加"}</h2>
+  return `<h2 class="screen-title">${card?"カードを編集":DECK_LABEL[deck]+"を追加"}</h2>
+  <p class="screen-desc">${card?"保存するとリストに戻るよ":"追加したカードはこの端末の記録に保存されるよ"}</p>
   <form class="add" id="addForm">
-    <label>見出し語（必須）</label><input name="word" maxlength="80" required value="${v("word")}">
+    <label>見出し語（必須）</label><input class="serif" name="word" maxlength="80" required value="${v("word")}">
     <label>意味（必須）</label><input name="meaning" maxlength="300" required value="${v("meaning")}">
     <label>${deck==="idiom"?"表現の種類":"品詞"}</label><input name="pos" maxlength="40" value="${v("pos")}">
-    <label>例文</label><textarea name="example" maxlength="500">${v("example")}</textarea>
+    <label>例文</label><textarea class="serif" name="example" maxlength="500">${v("example")}</textarea>
     <label>${deck==="kobun"?"現代語訳":"例文の訳"}</label><textarea name="exampleJa" maxlength="500">${v("exampleJa")}</textarea>
     <label>${memoLabel}</label><textarea name="origin" maxlength="500">${v("origin")}</textarea>
     <label>${linkLabel}</label><textarea name="links" maxlength="500">${v("links")}</textarea>
     <button class="primary" type="submit">${card?"保存してリストへ":"追加する"}</button>
-    ${card?`<button class="small-btn" type="button" id="cancelEdit" style="margin-top:10px">キャンセル</button>`:""}
+    ${card?`<button class="small-btn cancel" type="button" id="cancelEdit">キャンセル</button>`:""}
   </form>`;
 }
 function bindAdd(){
@@ -1207,14 +1620,14 @@ function bindAdd(){
         R.edits=R.edits||{};R.edits[id]=data;
       }
       editTarget=null;saveRecords();curTab="list";render();
-      toast("保存したよ");
+      toast("保存したよ","","");
     }else{
       R.custom=R.custom||{};
       if(!R.custom[curDeck])R.custom[curDeck]=[];
       const id="c"+Date.now().toString(36)+Math.floor(Math.random()*1e4);
       R.custom[curDeck].push(Object.assign({id,deck:curDeck,deckNo:null},data));
       saveRecords();render();
-      toast(`「${data.word}」を追加したよ`);
+      toast("追加したよ",`「${data.word}」`);
     }
   };
   const ce=$("cancelEdit");
@@ -1293,6 +1706,9 @@ function bindChrome(){
     const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
     try{localStorage.setItem(THEME_KEY,next);}catch(e){}
     applyTheme();
+    const b=$("themeBtn");
+    b.classList.remove("icon-pop");void b.getBoundingClientRect();
+    b.classList.add("icon-pop");
   };
   $("histBtn").onclick=()=>{
     $("sheet").innerHTML=`<h2>更新履歴</h2>`+CHANGELOG.map(c=>
@@ -1303,7 +1719,7 @@ function bindChrome(){
     $("sheet").classList.remove("open");$("sheetBack").classList.remove("open");
   };
   document.querySelectorAll("nav.tabs button").forEach(b=>{
-    b.onclick=()=>{curTab=b.dataset.tab;if(curTab!=="add")editTarget=null;render();};
+    b.onclick=()=>{curTab=b.dataset.tab;if(curTab!=="add")editTarget=null;gaugeShown=false;render("tab");};
   });
   document.addEventListener("keydown",e=>{
     if(curTab!=="drill")return;
