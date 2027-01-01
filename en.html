@@ -570,13 +570,63 @@ const ACH_GROUPS=[
     ["rank-500","rank-4000","rank-6000","rank-25000","rank-80000",
      "rank-100000","rank-150000","rank-200000"]]];
 
+// 推移グラフ用の記録だけ（表示はまだ無い）。日別スナップショットと
+// 直近の判定列を、既存の保存に乗せて軽く溜める
+function normalizeHistory(raw){
+  const h={daily:[],recent:[]};
+  if(!raw||typeof raw!=="object")return h;
+  if(Array.isArray(raw.daily)){
+    for(const e of raw.daily){
+      if(e&&typeof e.d==="string")
+        h.daily.push({d:e.d,p:Math.max(0,Math.floor(e.p||0)),
+          a:Math.max(0,Math.floor(e.a||0)),c:Math.max(0,Math.floor(e.c||0))});
+    }
+    h.daily.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+    if(h.daily.length>200)h.daily=h.daily.slice(-200);
+  }
+  if(Array.isArray(raw.recent))
+    h.recent=raw.recent.slice(-1000).map(x=>x?1:0);
+  return h;
+}
+function mergeHistory(cur,inc){
+  const a=normalizeHistory(cur),b=normalizeHistory(inc);
+  const byDate={};
+  for(const e of a.daily)byDate[e.d]=e;
+  for(const e of b.daily){
+    const old=byDate[e.d];
+    if(!old||e.a>old.a||(e.a===old.a&&e.p>old.p))byDate[e.d]=e;
+  }
+  const daily=Object.values(byDate).sort((x,y)=>x.d<y.d?-1:1).slice(-200);
+  return {daily,recent:b.recent.length>a.recent.length?b.recent:a.recent};
+}
+function recordHistory(today,known){
+  if(!G.history)G.history={daily:[],recent:[]};
+  const h=G.history;
+  h.recent.push(known?1:0);
+  if(h.recent.length>1000)h.recent.splice(0,h.recent.length-1000);
+  let last=h.daily[h.daily.length-1];
+  if(!last||last.d!==today){
+    last={d:today,p:G.points,a:0,c:0};
+    h.daily.push(last);
+    if(h.daily.length>200)h.daily.splice(0,h.daily.length-200);
+  }
+  last.a++;if(known)last.c++;
+  last.p=G.points;
+}
+function clearHistoryLearning(){
+  if(!G.history)return;
+  G.history.recent=[];
+  for(const e of G.history.daily){e.a=0;e.c=0;}
+  save();
+}
 function defaultCounters(){
   return {answers:0,bestCombo:0,reviewPass:0,stillStreak:0,
     recoveryPending:false,days:{},lastDate:null,streakDays:0,maxStreak:0,
     flags:{}};
 }
 function defaultGame(){
-  return {v:1,points:0,unlocked:{},seeded:false,counters:defaultCounters()};
+  return {v:1,points:0,unlocked:{},seeded:false,counters:defaultCounters(),
+    history:{daily:[],recent:[]}};
 }
 let G=defaultGame();
 let loaded=false;
@@ -595,7 +645,7 @@ function normalize(raw){
   c.flags=(raw.counters&&raw.counters.flags)||{};
   return {v:1,points:Math.max(0,Math.floor(raw.points||0)),
     unlocked:raw.unlocked&&typeof raw.unlocked==="object"?raw.unlocked:{},
-    seeded:!!raw.seeded,counters:c};
+    seeded:!!raw.seeded,counters:c,history:normalizeHistory(raw.history)};
 }
 function save(){
   try{localStorage.setItem(LS_GAME,JSON.stringify(G));}catch(e){}
@@ -712,6 +762,7 @@ function mergeGame(incoming){
       }
     }
   }
+  G.history=mergeHistory(G.history,inc.history);
   G.seeded=true;
 }
 // 旧共通形式（points/bestCombo/loginBonus）を寄せる。ポイントは大きい方
@@ -773,6 +824,7 @@ function applyVerdict(info,derived){
   const dayKeys=Object.keys(c.days).sort();
   while(dayKeys.length>90)delete c.days[dayKeys.shift()];
   G.points=Math.max(0,G.points+(info.gained||0));
+  recordHistory(today,info.verdict==="known");
   const newly=checkAchievements(derived);
   save();
   const rankAfter=rankOf(G.points);
@@ -792,7 +844,7 @@ function snapshot(){return JSON.parse(JSON.stringify(G));}
 
 window.StudyGame={LS_GAME,ACHIEVEMENTS,ACH_GROUPS,RANKS,DECKS_OF_PAGE,
   get G(){return G;},
-  load,reload,save,mergeGame,mergeLegacy,metrics,checkAchievements,
+  load,reload,save,mergeGame,mergeLegacy,mergeHistory,clearHistoryLearning,metrics,checkAchievements,
   unlockedCount,rankOf,flag,applyVerdict,resetGame,snapshot,jstToday,prevDay};
 })();
 
@@ -1508,6 +1560,7 @@ function deleteCard(deck,id){
 function resetDeck(deck){
   if(!confirm(`${DECK_LABEL[deck]}デッキの学習記録（学習中・まだ回数・復習予約・通算回答数）を全部リセットします。ポイント・実績・段位は消えません。よろしいですか？`))return;
   (deck==="bunpou"?BR:R).decks[deck]={step:0,cards:{}};
+  SG.clearHistoryLearning();
   if(deck===curDeck){queue=[];roundNo=1;verdict=null;choicePicked=null;combo=0;comboBefore=0;}
   saveRecords();render();
 }
@@ -1796,6 +1849,7 @@ function applyImportedGames(games){
           }
         }
       }
+      cur.history=SG.mergeHistory(cur.history,incoming.history);
       cur.seeded=true;
       try{localStorage.setItem("vocab-"+pid+"-game-v1",JSON.stringify(cur));}catch(e){}
     }
